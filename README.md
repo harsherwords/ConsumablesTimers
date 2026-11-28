@@ -31,6 +31,8 @@ A compact timer and click-to-use window for **World of Warcraft: Forever**. Keep
 
 Each row shows the buff icon, spell name, and spell ID. **Config** returns to your previous settings tab.
 
+Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
+
 <img src="images/ct-tracking.png" alt="Tracked Spells window with category dropdowns, tracked Well-Rested and Camp Benefits, green checkmarks beside active buffs, and the Config button" width="760">
 
 ## On-Click Settings
@@ -57,7 +59,7 @@ Food and weapon counts are **green** at 21 or more, **yellow** at 2–20, and **
 Open `/ct` → **General** to adjust the timer window.
 
 - **Visibility** can be limited to out-of-combat play. You can also hide the default Well Fed, Weapon Oil, and Weapon Imbue rows or mute the addon independently in the world, dungeons, and raids.
-- **Missing-buff warnings** can display a large message outside combat. The **Missing** timer text starts red. Pick a swatch, use the color picker, or enter a hex code to change it.
+- **Missing-buff warnings** can display a large message outside combat for buffs checked in **Tracking**. The timer rows still show **Missing** for all missing tracked buffs. Pick a swatch, use the color picker, or enter a hex code to change the timer text color.
 - **Display text** lets you edit the title, labels, status and warning wording, and text appearance. Click **Apply text settings** to save.
 - **Positioning** uses the padlock in the upper-right corner of the timer window. Unlock it to drag the timer or warning and lock it again to enable icon clicks.
 

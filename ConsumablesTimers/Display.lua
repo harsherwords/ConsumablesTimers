@@ -255,7 +255,8 @@ function addon.Render(entries, timers, combat, showWarning, previewWarning)
         end
         local itemID = entry.click and entry.click.itemID
         row.itemCount = itemID and addon.GetBagCount(itemID, entry.click.targetsWeapon) or 0
-        if previewWarning and not previewLabel and not entry.useOnly then
+        local warnForEntry = showWarning and not entry.useOnly and addon.ShouldWarnMissing(entry.key)
+        if previewWarning and not previewLabel and warnForEntry then
             previewLabel = entry.label
         end
         if entry.useOnly then
@@ -265,7 +266,7 @@ function addon.Render(entries, timers, combat, showWarning, previewWarning)
         elseif result then
             status = result.remaining == math.huge and text.active or FormatTime(result.remaining)
             icon, alpha = result.icon or icon, 1
-        elseif showWarning then
+        elseif warnForEntry then
             missing[#missing + 1] = entry.label
         end
         if itemID then

@@ -3,6 +3,7 @@ local _, addon = ...
 local window, scroll, list, emptyText, input, feedback
 local activeHeading, activeEmptyText
 local inputCategory
+local defaultWarnings = {}
 local pendingCategories = {}
 local rows = {}
 local rowHeight = 28
@@ -33,6 +34,12 @@ local function RevealTrackedSpell(id)
             return
         end
     end
+end
+
+local function ToggleMissingWarning(check)
+    local key = check.warningKey
+    addon.SetMissingWarning(key, check:GetChecked())
+    check:SetChecked(addon.ShouldWarnMissing(key))
 end
 
 local function CreateRow()
@@ -66,6 +73,10 @@ local function CreateRow()
         feedback:SetText(message)
     end)
 
+    row.warn = addon.CreateOptionsCheckbox(row, "Warn Missing")
+    row.warn:SetPoint("RIGHT", row.remove, "LEFT", -100, 0)
+    row.warn:SetScript("OnClick", ToggleMissingWarning)
+
     row.category = CreateCategoryDropdown(row, function(category)
         if addon.IsCombat() then
             return
@@ -78,7 +89,7 @@ local function CreateRow()
             row.category.categoryID = category
         end
     end)
-    row.category:SetPoint("RIGHT", row.remove, "LEFT", -10, 0)
+    row.category:SetPoint("RIGHT", row.warn, "LEFT", -8, 0)
     row.idText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     row.idText:SetPoint("RIGHT", row.category, "LEFT", -10, 0)
     row.idText:SetWidth(68)
@@ -117,12 +128,19 @@ local function ShowSpellRow(index, top, id, activeBuff)
     row.idText:SetAlpha(alpha)
     row.add:SetShown(activeBuff ~= nil)
     row.remove:SetShown(activeBuff == nil)
+    row.warn.warningKey = id
+    row.warn:SetChecked(addon.ShouldWarnMissing(id))
+    row.warn:SetShown(activeBuff == nil)
     row:Show()
 end
 
 function addon.RefreshTrackingWindow()
     if not window or not window:IsVisible() or addon.IsCombat() then
         return
+    end
+    for key, check in pairs(defaultWarnings) do
+        check:SetChecked(addon.ShouldWarnMissing(key))
+        check:SetShown(key ~= "imbue" or addon.HasWeaponImbueTracker())
     end
     local ids = addon.GetTrackedSpellIDs()
     emptyText:SetShown(#ids == 0)
@@ -168,8 +186,8 @@ local function TrackInput()
 end
 
 local function CreateTrackingWindow()
-    local windowWidth = 600
-    window = addon.CreateOptionsWindow("ConsumablesTimersTracking", "Tracked Spells", windowWidth, 335)
+    local windowWidth = 712
+    window = addon.CreateOptionsWindow("ConsumablesTimersTracking", "Tracked Spells", windowWidth, 377)
 
     local config = addon.CreateOptionsButton(window, "Config", 82)
     config:SetPoint("TOPRIGHT", -40, -10)
@@ -197,8 +215,20 @@ local function CreateTrackingWindow()
     inputCategory:SetPoint("TOPRIGHT", track, "TOPLEFT", -10, 0)
     input:SetPoint("TOPRIGHT", inputCategory, "TOPLEFT", -12, 0)
 
+    local warningHeading = window:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    warningHeading:SetPoint("TOPLEFT", 16, -82)
+    warningHeading:SetText("Warn Missing for default buffs")
+    for index, buff in ipairs({ { "wellfed", "Well Fed" }, { "weapon", "Weapon Oil" }, { "imbue", "Weapon Imbue" } }) do
+        local key, label = unpack(buff)
+        local check = addon.CreateOptionsCheckbox(window, label)
+        check:SetPoint("TOPLEFT", 14 + (index - 1) * 150, -97)
+        check.warningKey = key
+        check:SetScript("OnClick", ToggleMissingWarning)
+        defaultWarnings[key] = check
+    end
+
     scroll = CreateFrame("ScrollFrame", "ConsumablesTimersTrackingScroll", window, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 16, -88)
+    scroll:SetPoint("TOPLEFT", 16, -130)
     scroll:SetPoint("BOTTOMRIGHT", -30, 37)
     list = CreateFrame("Frame", nil, scroll)
     list:SetSize(windowWidth - 46, rowHeight)

@@ -36,6 +36,7 @@ local defaults = {
     },
     spells = {},
     spellCategories = {},
+    disabledMissingWarnings = {},
 }
 
 local function ApplyDefaults(saved, source)
@@ -106,6 +107,10 @@ local observedWeaponImbue
 local classImbueSpells = { WARLOCK = 1237152, SHAMAN = 8017, ROGUE = 8679 }
 local classImbueSpell
 
+function addon.HasWeaponImbueTracker()
+    return classImbueSpell ~= nil or observedWeaponImbue == true
+end
+
 function addon.GetSpellCategory(id)
     return addon.db.spellCategories[id] or "personal"
 end
@@ -128,6 +133,18 @@ end
 
 function addon.IsCombat()
     return inCombat or InCombatLockdown()
+end
+
+function addon.ShouldWarnMissing(key)
+    return addon.db.disabledMissingWarnings[key] ~= true
+end
+
+function addon.SetMissingWarning(key, enabled)
+    if addon.IsCombat() or (type(key) == "number" and not addon.db.spells[key]) then
+        return
+    end
+    addon.db.disabledMissingWarnings[key] = not enabled or nil
+    addon.Refresh()
 end
 
 function addon.SetLocked(locked)
@@ -166,7 +183,7 @@ function addon.Refresh()
     if not db.hideDefaultBuffs then
         timers.wellfed = food
         timers.weapon, timers.imbue = addon.ReadWeapon()
-        if timers.imbue and timers.imbue ~= addon.unavailable and not (classImbueSpell or observedWeaponImbue) then
+        if timers.imbue and timers.imbue ~= addon.unavailable and not addon.HasWeaponImbueTracker() then
             observedWeaponImbue = true
             addon.RebuildDisplay()
             return
@@ -204,7 +221,7 @@ function addon.RebuildDisplay()
             click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "food")) }
         consumables[2] = { key = "weapon", label = DisplayLabel("weapon", defaults.text.weapon),
             icon = "Interface\\Icons\\INV_Potion_105", click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "weapon"), true) }
-        if classImbueSpell or observedWeaponImbue then
+        if addon.HasWeaponImbueTracker() then
             local label = DisplayLabel("imbue", defaults.text.imbue)
             consumables[3] = { key = "imbue", label = label, useResultName = label == defaults.text.imbue,
                 icon = classImbueSpell and addon.GetSpellIcon(classImbueSpell) or "Interface\\Icons\\INV_Enchant_DustStrange" }
@@ -262,6 +279,8 @@ function addon.SetTrackedSpell(id, track, category)
     addon.db.spellCategories[id] = track and categoryNames[category] and category or nil
     if track then
         RequestSpell(id)
+    else
+        addon.db.disabledMissingWarnings[id] = nil
     end
     addon.RebuildDisplay()
     return true, (track and "Now tracking spell " or "Removed spell ") .. id .. "."

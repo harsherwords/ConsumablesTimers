@@ -18,9 +18,8 @@ local function Label(text, x, y, template)
     return label
 end
 
-local function Checkbox(parent, text, x, y)
+function addon.CreateOptionsCheckbox(parent, text)
     local check = CreateFrame("CheckButton", nil, parent)
-    check:SetPoint("TOPLEFT", x, -y)
     check:SetSize(24, 24)
     check:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
     check:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
@@ -198,7 +197,8 @@ local function AddBehaviorOptions()
     }
     for index, setting in ipairs(settings) do
         local key, name = unpack(setting)
-        local check = Checkbox(content, name, 10, 28 + (index - 1) * 25)
+        local check = addon.CreateOptionsCheckbox(content, name)
+        check:SetPoint("TOPLEFT", 10, -28 - (index - 1) * 25)
         checks[key] = check
         check:SetScript("OnClick", function(self)
             if addon.IsCombat() then
@@ -256,7 +256,8 @@ local function AddTextOptions()
         end)
         inputs.size = EditBox(253, y, 43, 2)
         inputs.color = EditBox(312, y, 71, 7)
-        inputs.outline = Checkbox(content, "Outline", 395, y - 2)
+        inputs.outline = addon.CreateOptionsCheckbox(content, "Outline")
+        inputs.outline:SetPoint("TOPLEFT", 395, -y + 2)
         styleInputs[key] = inputs
     end
     Label("Change added spell labels with /ct label <spellID> <text>.", 12, 717 + offset)
