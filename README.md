@@ -33,7 +33,7 @@ Each row shows the buff icon, spell name, and spell ID. **Config** returns to yo
 
 Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
 
-<img src="images/ct-tracking.png" alt="Tracked Spells window with category dropdowns, tracked Well-Rested and Camp Benefits, green checkmarks beside active buffs, and the Config button" width="760">
+<img src="images/ct-tracking.png" alt="Tracked Spells window with Warn Missing checkboxes for Well Fed, Weapon Oil, and tracked spells. Green checkmarks add active buffs." width="840">
 
 ## On-Click Settings
 
@@ -41,7 +41,7 @@ In `/ct` → **On-Click Settings**, set **Food**, **Flask**, and **Weapon** for 
 
 **Auto** picks the item in your bags with the highest **Required Level** you meet. You can choose an item manually or select **None** to disable its shortcut. The Weapon picker includes oils such as Lesser Mana Oil and Wizard Oil, sharpening stones, weightstones, and other temporary enhancements.
 
-<img src="images/on-click-tab.png" alt="On-Click Settings with Primary and Secondary spec pickers for food, flasks, and weapon enhancements, including Spotted Yellowtail and Lesser Mana Oil" width="600">
+<img src="images/on-click-tab.png" alt="On-Click Settings with Auto food selection for the Primary spec and manually selected Spotted Yellowtail for the active Secondary spec. Both specs use Auto for Lesser Mana Oil." width="600">
 
 Lock the timer window to use its icons outside combat.
 
