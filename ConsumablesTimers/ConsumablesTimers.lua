@@ -36,6 +36,7 @@ local defaults = {
     },
     spells = {},
     spellCategories = {},
+    instanceOnlySpells = {},
     disabledMissingWarnings = {},
 }
 
@@ -102,7 +103,8 @@ end
 
 local inCombat, enteredWorld
 local entries = {}
-local displaySpec
+local visibleEntries = {}
+local displaySpec, displayInInstance
 local observedWeaponImbue
 local classImbueSpells = { WARLOCK = 1237152, SHAMAN = 8017, ROGUE = 8679 }
 local classImbueSpell
@@ -124,6 +126,18 @@ function addon.SetSpellCategory(id, category)
         addon.db.spellCategories[id] = category
         addon.RebuildDisplay()
     end
+end
+
+function addon.IsSpellInstanceOnly(id)
+    return addon.db.instanceOnlySpells[id] == true
+end
+
+function addon.SetSpellInstanceOnly(id, enabled)
+    if addon.IsCombat() or not addon.db.spells[id] then
+        return
+    end
+    addon.db.instanceOnlySpells[id] = enabled and true or nil
+    addon.RebuildDisplay()
 end
 
 function addon.GetSpellIcon(id)
@@ -157,12 +171,22 @@ function addon.SetLocked(locked)
     addon.Refresh()
 end
 
-local function IsMuted(db)
-    local _, instance = IsInInstance()
+local function IsMuted(db, instance)
     return (db.disableWorld and db.disableDungeon and db.disableRaid)
         or (instance == "none" and db.disableWorld)
         or (instance == "party" and db.disableDungeon)
         or (instance == "raid" and db.disableRaid)
+end
+
+local function LayoutVisibleEntries(inInstance)
+    displayInInstance = inInstance
+    visibleEntries = {}
+    for _, entry in ipairs(entries) do
+        if inInstance or not addon.IsSpellInstanceOnly(entry.key) then
+            visibleEntries[#visibleEntries + 1] = entry
+        end
+    end
+    addon.LayoutDisplay(visibleEntries)
 end
 
 function addon.Refresh()
@@ -175,7 +199,11 @@ function addon.Refresh()
         addon.RebuildDisplay()
         return
     end
-    if #entries == 0 or IsMuted(db) or (combat and db.outOfCombatOnly) then
+    local inInstance, instance = IsInInstance()
+    if inInstance ~= displayInInstance then
+        LayoutVisibleEntries(inInstance)
+    end
+    if #visibleEntries == 0 or IsMuted(db, instance) or (combat and db.outOfCombatOnly) then
         addon.HideDisplay()
         return
     end
@@ -191,7 +219,7 @@ function addon.Refresh()
     end
     local showWarning = db.warn and not combat
     local previewWarning = showWarning and not db.locked and addon.OptionsShown()
-    addon.Render(entries, timers, combat, showWarning, previewWarning)
+    addon.Render(visibleEntries, timers, combat, showWarning, previewWarning)
 end
 
 local function DisplayLabel(key, fallback)
@@ -249,7 +277,7 @@ function addon.RebuildDisplay()
         end
     end
 
-    addon.LayoutDisplay(entries)
+    LayoutVisibleEntries(IsInInstance())
     addon.UpdateInteraction()
     addon.Refresh()
     addon.RefreshTrackingWindow()
@@ -281,6 +309,7 @@ function addon.SetTrackedSpell(id, track, category)
         RequestSpell(id)
     else
         addon.db.disabledMissingWarnings[id] = nil
+        addon.db.instanceOnlySpells[id] = nil
     end
     addon.RebuildDisplay()
     return true, (track and "Now tracking spell " or "Removed spell ") .. id .. "."

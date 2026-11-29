@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.9
+
+- Add **In Instance Only** to tracked spells. Selected spells show timers and missing-buff warnings inside instances.
+
 ## 1.5.8
 
 - Click the tracked **Well-Rested** icon to unroll your **Cozy Sleeping Bag**. The countdown starts when resting in the bag grants the buff.

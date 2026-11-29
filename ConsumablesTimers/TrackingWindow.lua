@@ -73,8 +73,16 @@ local function CreateRow()
         feedback:SetText(message)
     end)
 
+    row.instanceOnly = addon.CreateOptionsCheckbox(row, "In Instance Only")
+    row.instanceOnly:SetPoint("RIGHT", row.remove, "LEFT", -116, 0)
+    row.instanceOnly:SetScript("OnClick", function(self)
+        local id = row.spellID
+        addon.SetSpellInstanceOnly(id, self:GetChecked())
+        self:SetChecked(addon.IsSpellInstanceOnly(id))
+    end)
+
     row.warn = addon.CreateOptionsCheckbox(row, "Warn Missing")
-    row.warn:SetPoint("RIGHT", row.remove, "LEFT", -100, 0)
+    row.warn:SetPoint("RIGHT", row.instanceOnly, "LEFT", -100, 0)
     row.warn:SetScript("OnClick", ToggleMissingWarning)
 
     row.category = CreateCategoryDropdown(row, function(category)
@@ -131,6 +139,8 @@ local function ShowSpellRow(index, top, id, activeBuff)
     row.warn.warningKey = id
     row.warn:SetChecked(addon.ShouldWarnMissing(id))
     row.warn:SetShown(activeBuff == nil)
+    row.instanceOnly:SetChecked(addon.IsSpellInstanceOnly(id))
+    row.instanceOnly:SetShown(activeBuff == nil)
     row:Show()
 end
 
@@ -186,7 +196,7 @@ local function TrackInput()
 end
 
 local function CreateTrackingWindow()
-    local windowWidth = 712
+    local windowWidth = 828
     window = addon.CreateOptionsWindow("ConsumablesTimersTracking", "Tracked Spells", windowWidth, 377)
 
     local config = addon.CreateOptionsButton(window, "Config", 82)
