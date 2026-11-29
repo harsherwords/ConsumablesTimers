@@ -6,6 +6,7 @@ local consumableSubclasses = Enum.ItemConsumableSubclass
 local defaults = { food = "auto", flask = "auto", weapon = "auto" }
 local bagItems = { food = {}, flask = {}, weapon = {} }
 local autoItems = {}
+local bagItemsBySpell = {}
 
 -- Forever also classifies some of these as trade goods or generic consumables.
 local weaponEnhancements = {
@@ -84,11 +85,17 @@ function addon.GetBagCount(id, includeUses)
     return 0
 end
 
-local function GetConsumableInfo(id)
-    local name, _, _, _, requiredLevel = C_Item.GetItemInfo(id)
-    if (not name or requiredLevel == nil) and not requestedItems[id] then
+local function RequestItemData(id)
+    if not requestedItems[id] then
         requestedItems[id] = true
         C_Item.RequestLoadItemDataByID(id)
+    end
+end
+
+local function GetConsumableInfo(id)
+    local name, _, _, _, requiredLevel = C_Item.GetItemInfo(id)
+    if not name or requiredLevel == nil then
+        RequestItemData(id)
     end
     return name and name ~= "" and name or ("Item " .. id), requiredLevel
 end
@@ -101,7 +108,7 @@ function addon.IsRequestedItem(id)
     return requestedItems[id] == true
 end
 
-local function GetConsumableKind(id, drinkName)
+local function GetConsumableKind(id, drinkName, spellName, spellID)
     if weaponEnhancements[id] then
         return "weapon"
     end
@@ -116,7 +123,6 @@ local function GetConsumableKind(id, drinkName)
         return "weapon"
     end
     if subclassID == consumableSubclasses.Fooddrink then
-        local spellName, spellID = C_Item.GetItemSpell(id)
         if spellID ~= 430 and (not drinkName or spellName ~= drinkName) then
             return "food"
         end
@@ -125,14 +131,25 @@ end
 
 local function ScanBagConsumables()
     local choices = { food = {}, flask = {}, weapon = {} }
-    local seen = {}
+    local seen, itemsBySpell = {}, {}
     local drinkName = C_Spell.GetSpellName(430)
     for bag = Enum.BagIndex.Backpack, Enum.BagIndex.ReagentBag do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local id = C_Container.GetContainerItemID(bag, slot)
             if not issecretvalue(id) and id and not seen[id] then
                 seen[id] = true
-                local kind = GetConsumableKind(id, drinkName)
+                local spellName, spellID = C_Item.GetItemSpell(id)
+                if issecretvalue(spellName) then spellName = nil end
+                if issecretvalue(spellID) then spellID = nil end
+                if addon.IsSpellID(spellID) then
+                    local previous = itemsBySpell[spellID]
+                    if not previous or id < previous then
+                        itemsBySpell[spellID] = id
+                    end
+                elseif not C_Item.IsItemDataCachedByID(id) then
+                    RequestItemData(id)
+                end
+                local kind = GetConsumableKind(id, drinkName, spellName, spellID)
                 if kind then
                     local name, requiredLevel = GetConsumableInfo(id)
                     local items = choices[kind]
@@ -149,11 +166,12 @@ local function ScanBagConsumables()
             return a.name < b.name
         end)
     end
-    return choices
+    return choices, itemsBySpell
 end
 
 function addon.RefreshBagConsumables(level)
-    bagItems = ScanBagConsumables()
+    local choices, itemsBySpell = ScanBagConsumables()
+    bagItems = choices
     level = level or UnitLevel("player")
     if issecretvalue(level) or type(level) ~= "number" then
         level = 0
@@ -171,6 +189,13 @@ function addon.RefreshBagConsumables(level)
         changed = changed or best ~= autoItems[kind]
         autoItems[kind] = best
     end
+    for spellID in pairs(addon.db.spells) do
+        if bagItemsBySpell[spellID] ~= itemsBySpell[spellID] then
+            changed = true
+            break
+        end
+    end
+    bagItemsBySpell = itemsBySpell
     return changed
 end
 
@@ -185,12 +210,17 @@ function addon.GetItemClick(id, targetsWeapon)
     end
 end
 
-function addon.GetSpellClick(id)
-    if addon.IsCombat() or not C_SpellBook.IsSpellKnown(id) or not C_Spell.IsSpellHelpful(id)
-        or C_Spell.IsSpellPassive(id) then
+function addon.GetTrackedBuffClick(id)
+    if addon.IsCombat() then
         return
     end
-    return { spellID = id }
+    if C_SpellBook.IsSpellKnown(id) and C_Spell.IsSpellHelpful(id) and not C_Spell.IsSpellPassive(id) then
+        return { spellID = id }
+    end
+    local itemID = bagItemsBySpell[id]
+    if itemID then
+        return { itemID = itemID, keepAuraDisplay = true }
+    end
 end
 
 local function CreateActionButton(row)

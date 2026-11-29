@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.7
+
+- Let tracked buff icons use bag items with a matching on-use spell ID, including Arcane Censer for Magical Awareness.
+
 ## 1.5.6
 
 - Add a **Warn Missing** checkbox in **Tracking** for each tracked spell and built-in buff. The large out-of-combat warning includes the buffs you select.

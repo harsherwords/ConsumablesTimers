@@ -254,6 +254,7 @@ function addon.Render(entries, timers, combat, showWarning, previewWarning)
             row.label:SetText(result and result.name or entry.label)
         end
         local itemID = entry.click and entry.click.itemID
+        local showItem = itemID ~= nil and not entry.click.keepAuraDisplay
         row.itemCount = itemID and addon.GetBagCount(itemID, entry.click.targetsWeapon) or 0
         local warnForEntry = showWarning and not entry.useOnly and addon.ShouldWarnMissing(entry.key)
         if previewWarning and not previewLabel and warnForEntry then
@@ -269,11 +270,11 @@ function addon.Render(entries, timers, combat, showWarning, previewWarning)
         elseif warnForEntry then
             missing[#missing + 1] = entry.label
         end
-        if itemID then
+        if showItem then
             icon = entry.click.icon or icon
             alpha = row.itemCount > 0 and 1 or 0.45
         end
-        local countShown = itemID ~= nil and not entry.useOnly
+        local countShown = showItem and not entry.useOnly
         row.count:SetShown(countShown)
         if countShown then
             local count = row.itemCount

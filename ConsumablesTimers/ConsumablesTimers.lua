@@ -239,7 +239,7 @@ function addon.RebuildDisplay()
             label = C_Spell.GetSpellName(id) or ("Spell " .. id)
         end
         local group = groups[addon.GetSpellCategory(id)]
-        group[#group + 1] = { key = id, label = label, icon = addon.GetSpellIcon(id), click = addon.GetSpellClick(id) }
+        group[#group + 1] = { key = id, label = label, icon = addon.GetSpellIcon(id), click = addon.GetTrackedBuffClick(id) }
     end
     entries = {}
     for _, category in ipairs(addon.categories) do
