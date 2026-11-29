@@ -128,15 +128,15 @@ function addon.SetSpellCategory(id, category)
     end
 end
 
-function addon.IsSpellInstanceOnly(id)
-    return addon.db.instanceOnlySpells[id] == true
+function addon.IsInstanceOnly(key)
+    return addon.db.instanceOnlySpells[key] == true
 end
 
-function addon.SetSpellInstanceOnly(id, enabled)
-    if addon.IsCombat() or not addon.db.spells[id] then
+function addon.SetInstanceOnly(key, enabled)
+    if addon.IsCombat() or (key ~= "wellfed" and key ~= "weapon" and not addon.db.spells[key]) then
         return
     end
-    addon.db.instanceOnlySpells[id] = enabled and true or nil
+    addon.db.instanceOnlySpells[key] = enabled and true or nil
     addon.RebuildDisplay()
 end
 
@@ -182,7 +182,7 @@ local function LayoutVisibleEntries(inInstance)
     displayInInstance = inInstance
     visibleEntries = {}
     for _, entry in ipairs(entries) do
-        if inInstance or not addon.IsSpellInstanceOnly(entry.key) then
+        if inInstance or not addon.IsInstanceOnly(entry.key) then
             visibleEntries[#visibleEntries + 1] = entry
         end
     end

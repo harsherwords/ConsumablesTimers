@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.10
+
+- Add separate **In Instance Only** options for the default **Well Fed** and **Weapon Oil** trackers.
+
 ## 1.5.9
 
 - Add **In Instance Only** to tracked spells. Selected spells show timers and missing-buff warnings inside instances.

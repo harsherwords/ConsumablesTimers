@@ -4,6 +4,7 @@ local window, scroll, list, emptyText, input, feedback
 local activeHeading, activeEmptyText
 local inputCategory
 local defaultWarnings = {}
+local defaultInstanceOptions = {}
 local pendingCategories = {}
 local rows = {}
 local rowHeight = 28
@@ -42,6 +43,11 @@ local function ToggleMissingWarning(check)
     check:SetChecked(addon.ShouldWarnMissing(key))
 end
 
+local function ToggleInstanceOnly(check, key)
+    addon.SetInstanceOnly(key, check:GetChecked())
+    check:SetChecked(addon.IsInstanceOnly(key))
+end
+
 local function CreateRow()
     local row = CreateFrame("Frame", nil, list)
     row:SetHeight(rowHeight)
@@ -76,9 +82,7 @@ local function CreateRow()
     row.instanceOnly = addon.CreateOptionsCheckbox(row, "In Instance Only")
     row.instanceOnly:SetPoint("RIGHT", row.remove, "LEFT", -116, 0)
     row.instanceOnly:SetScript("OnClick", function(self)
-        local id = row.spellID
-        addon.SetSpellInstanceOnly(id, self:GetChecked())
-        self:SetChecked(addon.IsSpellInstanceOnly(id))
+        ToggleInstanceOnly(self, row.spellID)
     end)
 
     row.warn = addon.CreateOptionsCheckbox(row, "Warn Missing")
@@ -139,7 +143,7 @@ local function ShowSpellRow(index, top, id, activeBuff)
     row.warn.warningKey = id
     row.warn:SetChecked(addon.ShouldWarnMissing(id))
     row.warn:SetShown(activeBuff == nil)
-    row.instanceOnly:SetChecked(addon.IsSpellInstanceOnly(id))
+    row.instanceOnly:SetChecked(addon.IsInstanceOnly(id))
     row.instanceOnly:SetShown(activeBuff == nil)
     row:Show()
 end
@@ -151,6 +155,9 @@ function addon.RefreshTrackingWindow()
     for key, check in pairs(defaultWarnings) do
         check:SetChecked(addon.ShouldWarnMissing(key))
         check:SetShown(key ~= "imbue" or addon.HasWeaponImbueTracker())
+    end
+    for key, check in pairs(defaultInstanceOptions) do
+        check:SetChecked(addon.IsInstanceOnly(key))
     end
     local ids = addon.GetTrackedSpellIDs()
     emptyText:SetShown(#ids == 0)
@@ -228,13 +235,26 @@ local function CreateTrackingWindow()
     local warningHeading = window:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     warningHeading:SetPoint("TOPLEFT", 16, -82)
     warningHeading:SetText("Warn Missing for default buffs")
+    local instanceColumn = 456
+    local instanceHeading = window:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    instanceHeading:SetPoint("TOPLEFT", instanceColumn + 2, -82)
+    instanceHeading:SetText("In Instance Only for default buffs")
     for index, buff in ipairs({ { "wellfed", "Well Fed" }, { "weapon", "Weapon Oil" }, { "imbue", "Weapon Imbue" } }) do
         local key, label = unpack(buff)
+        local offset = (index - 1) * 150
         local check = addon.CreateOptionsCheckbox(window, label)
-        check:SetPoint("TOPLEFT", 14 + (index - 1) * 150, -97)
+        check:SetPoint("TOPLEFT", 14 + offset, -97)
         check.warningKey = key
         check:SetScript("OnClick", ToggleMissingWarning)
         defaultWarnings[key] = check
+        if key ~= "imbue" then
+            local instanceOnly = addon.CreateOptionsCheckbox(window, label)
+            instanceOnly:SetPoint("TOPLEFT", instanceColumn + offset, -97)
+            instanceOnly:SetScript("OnClick", function(self)
+                ToggleInstanceOnly(self, key)
+            end)
+            defaultInstanceOptions[key] = instanceOnly
+        end
     end
 
     scroll = CreateFrame("ScrollFrame", "ConsumablesTimersTrackingScroll", window, "UIPanelScrollFrameTemplate")

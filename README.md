@@ -33,7 +33,7 @@ Each row shows the buff icon, spell name, and spell ID. **Config** returns to yo
 
 Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
 
-Check **In Instance Only** on a tracked spell to hide its timer and silence its missing-buff warning in the open world. The spell appears again in any instance, including dungeons, raids, PvP instances, and scenarios. The global visibility and warning settings still apply.
+Check **In Instance Only** on a tracked spell to hide its timer and silence its missing-buff warning in the open world. The same option is available for **Well Fed** and **Weapon Oil** above the spell list. Selected timers appear in any instance, including dungeons, raids, PvP instances, and scenarios. The global visibility and warning settings still apply.
 
 <img src="images/ct-tracking.png" alt="Tracked Spells window with Warn Missing checkboxes for Well Fed, Weapon Oil, and tracked spells. Green checkmarks add active buffs." width="840">
 
