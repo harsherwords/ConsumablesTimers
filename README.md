@@ -50,7 +50,9 @@ Lock the timer window to use its icons outside combat.
 | **Well Fed** | Use your chosen food. | Total items on the icon. |
 | **Weapon Oil** | Left-click to apply to the main hand. Right-click to apply to the off hand. | Total remaining uses on the icon. Two oils with five charges each show **10**. |
 | **Flask** | Use your chosen flask. Add its aura ID in **Tracking** for a buff countdown. | Total items in the row. |
-| **Tracked buff** | Cast a known, non-passive helpful spell on yourself, or use a bag item whose on-use spell ID matches the tracked buff. For example, click **Magical Awareness** (`1297774`) to use the **Arcane Censer**. | |
+| **Tracked buff** | Cast a known, non-passive helpful spell on yourself or use a matching bag item. Click **Magical Awareness** (`1297774`) to use the **Arcane Censer**, or **Well-Rested** (`429959`) to unroll your **Cozy Sleeping Bag**. | |
+
+Bag items usually match by their on-use spell ID. The Cozy Sleeping Bag has a separate match because placing it casts **Unroll Bag**. Rest inside the bag to gain Well-Rested and start the timer.
 
 Food and weapon counts are **green** at 21 or more, **yellow** at 2–20, and **red** at 0–1.
 

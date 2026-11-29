@@ -8,6 +8,10 @@ local bagItems = { food = {}, flask = {}, weapon = {} }
 local autoItems = {}
 local bagItemsBySpell = {}
 
+local indirectItemAuras = {
+    [429961] = 429959, -- Cozy Sleeping Bag: Unroll Bag grants Well-Rested after resting.
+}
+
 -- Forever also classifies some of these as trade goods or generic consumables.
 local weaponEnhancements = {
     -- Shadow Oil and Frost Oil
@@ -165,6 +169,9 @@ local function ScanBagConsumables()
             end
             return a.name < b.name
         end)
+    end
+    for useSpellID, auraID in pairs(indirectItemAuras) do
+        itemsBySpell[auraID] = itemsBySpell[auraID] or itemsBySpell[useSpellID]
     end
     return choices, itemsBySpell
 end

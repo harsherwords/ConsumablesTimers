@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.8
+
+- Click the tracked **Well-Rested** icon to unroll your **Cozy Sleeping Bag**. The countdown starts when resting in the bag grants the buff.
+
 ## 1.5.7
 
 - Let tracked buff icons use bag items with a matching on-use spell ID, including Arcane Censer for Magical Awareness.
