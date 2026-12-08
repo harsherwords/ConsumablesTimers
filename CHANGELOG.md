@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.11
+
+- Save settings and tracked buffs per character. Use `/ct importlegacy` on a character to restore the old account-wide profile there.
+
 ## 1.5.10
 
 - Add separate **In Instance Only** options for the default **Well Fed** and **Weapon Oil** trackers.

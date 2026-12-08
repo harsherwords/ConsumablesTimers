@@ -19,6 +19,8 @@ A compact timer and click-to-use window for **World of Warcraft: Forever**. Keep
 
 3. Launch Forever or type `/reload` if it is already open. Enter `/ct` to open settings.
 
+Settings and tracked buffs are saved per character. If you’re upgrading from v1.5.10 or earlier, run `/ct importlegacy` on the character that should use the old account-wide profile. It replaces that character’s current settings and tracked buffs. Your existing per-spec **On-Click Settings** are kept.
+
 ## Track buffs
 
 **Well Fed** and **Weapon Oil** are tracked by default under **Consumables**. Weapon Oil covers temporary enhancements such as oils, sharpening stones, and weightstones.
@@ -85,6 +87,7 @@ Timers stay visible by default. When WoW restricts access to a timer, the row re
 | `/ct remove <spellID>` | Remove an added buff. |
 | `/ct label <spellID> <text>` | Rename an added buff. Use `wellfed` or `weapon` for the built-in labels. Omit the text to reset the label. |
 | `/ct list` | List tracked buffs. |
+| `/ct importlegacy` | Replace this character’s settings and tracked buffs with the old account-wide profile. |
 | `/ct lock` or `/ct unlock` | Lock or unlock the timer and warning positions. |
 | `/ct resetposition` | Restore the timer and warning positions. |
 | `/ct help` | List commands in chat. |

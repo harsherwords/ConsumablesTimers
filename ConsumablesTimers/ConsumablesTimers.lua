@@ -54,6 +54,20 @@ local function ApplyDefaults(saved, source)
     return saved
 end
 
+local function CopySettings(source)
+    local copy = {}
+    for key, value in pairs(source) do
+        copy[key] = type(value) == "table" and CopySettings(value) or value
+    end
+    return copy
+end
+
+local function GetLegacySettings()
+    if type(ConsumablesTimersDB) == "table" and next(ConsumablesTimersDB) then
+        return ConsumablesTimersDB
+    end
+end
+
 function addon.IsSpellID(id)
     return type(id) == "number" and id >= 1 and id <= 2147483647 and id % 1 == 0
 end
@@ -65,8 +79,8 @@ function addon.ParseSpellID(text)
     end
 end
 
-local function LoadDatabase()
-    local db = ApplyDefaults(ConsumablesTimersDB, defaults)
+local function LoadDatabase(saved)
+    local db = ApplyDefaults(saved, defaults)
     if not db.missingColor:match("^%x%x%x%x%x%x$") then
         db.missingColor = defaults.missingColor
     end
@@ -97,7 +111,7 @@ local function LoadDatabase()
     end
     db.spells = spells
     db.spellCategories = categories
-    ConsumablesTimersDB = db
+    ConsumablesTimersCharacterDB.settings = db
     addon.db = db
 end
 
@@ -323,6 +337,7 @@ local function ShowHelp()
     Say("/ct opens settings. /ct list shows tracked buffs.")
     Say("/ct tracking opens the tracked spell ID window.")
     Say("/ct add <spellID> or /ct remove <spellID> changes tracked buffs.")
+    Say("/ct importlegacy replaces this character's settings and tracked buffs with the old account-wide profile.")
     Say("/ct label <spellID|wellfed|weapon> <text> renames a buff. Omit the text to reset it.")
     Say("/ct unlock or /ct lock changes drag access. /ct resetposition restores both positions.")
 end
@@ -361,6 +376,20 @@ local function HandleSlash(message)
         addon.OpenOptions()
     elseif command == "tracking" then
         addon.OpenTrackingWindow()
+    elseif command == "importlegacy" then
+        local legacy = GetLegacySettings()
+        if not legacy then
+            Say("There are no old account-wide settings to import.")
+            return
+        end
+        LoadDatabase(CopySettings(legacy))
+        for id in pairs(addon.db.spells) do
+            RequestSpell(id)
+        end
+        addon.CloseOptions()
+        addon.RestorePositions()
+        addon.RebuildDisplay()
+        Say("Imported the old account-wide settings and tracked buffs on this character.")
     elseif command == "add" or command == "remove" then
         local id = addon.ParseSpellID(arguments)
         if not id then
@@ -415,8 +444,12 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
             return
         end
         self:UnregisterEvent(event)
-        LoadDatabase()
         addon.LoadClickSettings()
+        local saved = ConsumablesTimersCharacterDB.settings
+        LoadDatabase(saved)
+        if type(saved) ~= "table" and GetLegacySettings() then
+            Say("Settings are now per character. Use /ct importlegacy on the character that should keep the old account-wide profile.")
+        end
         classImbueSpell = classImbueSpells[select(2, UnitClass("player"))]
         addon.CreateDisplay()
         addon.RebuildDisplay()
