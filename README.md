@@ -35,7 +35,7 @@ Each row shows the buff icon, spell name, and spell ID. **Config** returns to yo
 
 Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
 
-Check **In Instance Only** on a tracked spell to hide its timer and silence its missing-buff warning in the open world. The same option is available for **Well Fed** and **Weapon Oil** above the spell list. Selected timers appear in any instance, including dungeons, raids, PvP instances, and scenarios. The global visibility and warning settings still apply.
+Use each tracked spell’s **Show In** menu to choose **Everywhere**, **Any Instance**, or any combination of specific locations. For example, show Minor Cleric’s Elixir (`1250922`) in **Dungeons** and Greater Mageblood Elixir (`1250948`) in **Raids**. A spell’s timer and missing-buff warning only appear in its selected locations. Clearing the last specific location returns that spell to **Everywhere**. **Well Fed** and **Weapon Oil** have their own **In Instance Only** checkboxes above the spell list.
 
 <img src="images/ct-tracking.png" alt="Tracked Spells window with Warn Missing checkboxes for Well Fed, Weapon Oil, and tracked spells. Green checkmarks add active buffs." width="840">
 
@@ -44,8 +44,6 @@ Check **In Instance Only** on a tracked spell to hide its timer and silence its 
 In `/ct` → **On-Click Settings**, set **Food**, **Flask**, and **Weapon** for your Primary spec. The Secondary spec pickers appear after you purchase that spec. Choices are saved per character and switch with your active spec.
 
 **Auto** picks the item in your bags with the highest **Required Level** you meet. Choose elixirs manually in **Flask / Elixir**, where **Auto** selects from flasks. Select **None** to disable a shortcut. The Weapon picker includes oils such as Lesser Mana Oil and Wizard Oil, sharpening stones, weightstones, and other temporary enhancements.
-
-Turn on **Instance Based Consumables** to edit separate choices for **Dungeons**, **Raids**, **PvP** (battlegrounds and arenas), and **Scenarios**. Each item can use a specific choice, **Auto**, **None**, or **Use Default** for that spec. For example, choose Minor Cleric’s Elixir for dungeons and Greater Mageblood Elixir for raids, and leave both Weapon pickers on **Use Default** to share the same oil. Default choices also apply in the open world. Turning the feature off keeps your instance choices saved for later.
 
 <img src="images/on-click-tab.png" alt="On-Click Settings with Auto food selection for the Primary spec and manually selected Spotted Yellowtail for the active Secondary spec. Both specs use Auto for Lesser Mana Oil." width="600">
 

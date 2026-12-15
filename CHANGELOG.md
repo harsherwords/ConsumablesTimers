@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Choose where each tracked spell appears from its **Show In** menu in Tracking. Select several locations for the same spell to control its timer and warning.
+- Use Primary and Secondary spec selections for Food, Flask / Elixir, and Weapon shortcuts across locations.
+
 ## 1.6.0
 
 - Add optional per-spec consumable choices for dungeons, raids, PvP instances, and scenarios. Each shortcut can use its default choice or an instance-specific one.

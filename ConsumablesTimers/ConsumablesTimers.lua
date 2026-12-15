@@ -10,6 +10,20 @@ for _, category in ipairs(addon.categories) do
     categoryNames[category.id] = category.name
 end
 
+addon.trackingLocations = {
+    { id = "world", name = "Open World" },
+    { id = "party", name = "Dungeons" },
+    { id = "raid", name = "Raids" },
+    { id = "pvp", name = "Battlegrounds" },
+    { id = "arena", name = "Arenas" },
+    { id = "scenario", name = "Scenarios" },
+    { id = "other", name = "Other Instances" },
+}
+local locationNames = {}
+for _, location in ipairs(addon.trackingLocations) do
+    locationNames[location.id] = location.name
+end
+
 local defaults = {
     outOfCombatOnly = false,
     warn = false,
@@ -37,6 +51,7 @@ local defaults = {
     spells = {},
     spellCategories = {},
     instanceOnlySpells = {},
+    spellLocations = {},
     disabledMissingWarnings = {},
 }
 
@@ -118,7 +133,7 @@ end
 local inCombat, enteredWorld
 local entries = {}
 local visibleEntries = {}
-local displaySpec, displayInInstance, displayConsumableContext
+local displaySpec, displayLocation
 local observedWeaponImbue
 local classImbueSpells = { WARLOCK = 1237152, SHAMAN = 8017, ROGUE = 8679 }
 local classImbueSpell
@@ -151,6 +166,38 @@ function addon.SetInstanceOnly(key, enabled)
         return
     end
     addon.db.instanceOnlySpells[key] = enabled and true or nil
+    addon.RebuildDisplay()
+end
+
+local function GetSpellLocations(id)
+    local locations = addon.db.spellLocations[id]
+    return type(locations) == "table" and next(locations) and locations or nil
+end
+
+function addon.IsSpellLocationSelected(id, location)
+    local locations = GetSpellLocations(id)
+    if locations then
+        return locations[location] == true
+    end
+    return location == (addon.IsInstanceOnly(id) and "instances" or "everywhere")
+end
+
+function addon.SetSpellLocation(id, location)
+    local db = addon.db
+    if addon.IsCombat() or not db.spells[id] then
+        return
+    end
+    if location == "everywhere" or location == "instances" then
+        db.spellLocations[id] = nil
+        db.instanceOnlySpells[id] = location == "instances" or nil
+    elseif locationNames[location] then
+        local locations = GetSpellLocations(id) or {}
+        locations[location] = locations[location] ~= true or nil
+        db.spellLocations[id] = next(locations) and locations or nil
+        db.instanceOnlySpells[id] = nil
+    else
+        return
+    end
     addon.RebuildDisplay()
 end
 
@@ -192,11 +239,26 @@ local function IsMuted(db, instance)
         or (instance == "raid" and db.disableRaid)
 end
 
-local function LayoutVisibleEntries(inInstance)
-    displayInInstance = inInstance
+local function GetTrackingLocation(inInstance, instance)
+    if not inInstance then
+        return "world"
+    end
+    return locationNames[instance] and instance or "other"
+end
+
+local function ShouldTrackHere(key, location)
+    local locations = GetSpellLocations(key)
+    if locations then
+        return locations[location] == true
+    end
+    return location ~= "world" or not addon.IsInstanceOnly(key)
+end
+
+local function LayoutVisibleEntries(location)
+    displayLocation = location
     visibleEntries = {}
     for _, entry in ipairs(entries) do
-        if inInstance or not addon.IsInstanceOnly(entry.key) then
+        if ShouldTrackHere(entry.key, location) then
             visibleEntries[#visibleEntries + 1] = entry
         end
     end
@@ -210,13 +272,13 @@ function addon.Refresh()
     local db = addon.db
     local combat = addon.IsCombat()
     local inInstance, instance = IsInInstance()
-    local consumableContext = addon.GetConsumableContext(inInstance, instance)
-    if not combat and (displaySpec ~= addon.GetActiveSpec() or displayConsumableContext ~= consumableContext) then
+    if not combat and displaySpec ~= addon.GetActiveSpec() then
         addon.RebuildDisplay()
         return
     end
-    if inInstance ~= displayInInstance then
-        LayoutVisibleEntries(inInstance)
+    local location = GetTrackingLocation(inInstance, instance)
+    if location ~= displayLocation then
+        LayoutVisibleEntries(location)
     end
     if #visibleEntries == 0 or IsMuted(db, instance) or (combat and db.outOfCombatOnly) then
         addon.HideDisplay()
@@ -253,9 +315,7 @@ end
 
 function addon.RebuildDisplay()
     local db = addon.db
-    local inInstance, instance = IsInInstance()
     displaySpec = addon.GetActiveSpec()
-    displayConsumableContext = addon.GetConsumableContext(inInstance, instance)
     local groups = {}
     for _, category in ipairs(addon.categories) do
         groups[category.id] = {}
@@ -263,17 +323,17 @@ function addon.RebuildDisplay()
     local consumables = groups.consumables
     if not db.hideDefaultBuffs then
         consumables[1] = { key = "wellfed", label = DisplayLabel("wellfed", defaults.text.wellfed), icon = 136000,
-            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "food", displayConsumableContext)) }
+            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "food")) }
         consumables[2] = { key = "weapon", label = DisplayLabel("weapon", defaults.text.weapon),
             icon = "Interface\\Icons\\INV_Potion_105",
-            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "weapon", displayConsumableContext), true) }
+            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "weapon"), true) }
         if addon.HasWeaponImbueTracker() then
             local label = DisplayLabel("imbue", defaults.text.imbue)
             consumables[3] = { key = "imbue", label = label, useResultName = label == defaults.text.imbue,
                 icon = classImbueSpell and addon.GetSpellIcon(classImbueSpell) or "Interface\\Icons\\INV_Enchant_DustStrange" }
         end
     end
-    local flask = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "flask", displayConsumableContext))
+    local flask = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "flask"))
     if flask then
         consumables[#consumables + 1] = { key = "flask", label = DisplayLabel("flask", defaults.text.flask),
             icon = 134400, click = flask, useOnly = true }
@@ -295,7 +355,7 @@ function addon.RebuildDisplay()
         end
     end
 
-    LayoutVisibleEntries(inInstance)
+    LayoutVisibleEntries(GetTrackingLocation(IsInInstance()))
     addon.UpdateInteraction()
     addon.Refresh()
     addon.RefreshTrackingWindow()
@@ -328,6 +388,7 @@ function addon.SetTrackedSpell(id, track, category)
     else
         addon.db.disabledMissingWarnings[id] = nil
         addon.db.instanceOnlySpells[id] = nil
+        addon.db.spellLocations[id] = nil
     end
     addon.RebuildDisplay()
     return true, (track and "Now tracking spell " or "Removed spell ") .. id .. "."

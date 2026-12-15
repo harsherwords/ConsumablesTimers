@@ -8,18 +8,6 @@ local bagItems = { food = {}, flask = {}, weapon = {} }
 local autoItems = {}
 local bagItemsBySpell = {}
 
-addon.consumableContexts = {
-    { id = "default", name = "Default" },
-    { id = "party", name = "Dungeons" },
-    { id = "raid", name = "Raids" },
-    { id = "pvp", name = "PvP" },
-    { id = "scenario", name = "Scenarios" },
-}
-local contextNames = {}
-for _, context in ipairs(addon.consumableContexts) do
-    contextNames[context.id] = context.name
-end
-
 local indirectItemAuras = {
     [429961] = 429959, -- Cozy Sleeping Bag: Unroll Bag grants Well-Rested after resting.
 }
@@ -42,49 +30,18 @@ local function IsItemChoice(kind, choice)
     return defaults[kind] ~= nil and (choice == "none" or choice == "auto" or addon.IsSpellID(choice))
 end
 
-local function LoadItemChoices(saved)
-    local choices = type(saved) == "table" and saved or {}
-    for kind in pairs(defaults) do
-        if not IsItemChoice(kind, choices[kind]) then
-            choices[kind] = nil
-        end
-    end
-    return choices
-end
-
 function addon.LoadClickSettings()
     characterSettings = type(ConsumablesTimersCharacterDB) == "table" and ConsumablesTimersCharacterDB or {}
     for spec = 1, 2 do
-        local choices = LoadItemChoices(characterSettings[spec])
-        for _, context in ipairs(addon.consumableContexts) do
-            if context.id ~= "default" then
-                choices[context.id] = LoadItemChoices(choices[context.id])
+        local choices = type(characterSettings[spec]) == "table" and characterSettings[spec] or {}
+        for kind in pairs(defaults) do
+            if not IsItemChoice(kind, choices[kind]) then
+                choices[kind] = nil
             end
         end
         characterSettings[spec] = choices
     end
     ConsumablesTimersCharacterDB = characterSettings
-end
-
-function addon.UsesInstanceConsumables()
-    return characterSettings.instanceBasedConsumables == true
-end
-
-function addon.SetInstanceConsumables(enabled)
-    if not addon.IsCombat() then
-        characterSettings.instanceBasedConsumables = enabled and true or nil
-        addon.RebuildDisplay()
-    end
-end
-
-function addon.GetConsumableContext(inInstance, instanceType)
-    if addon.UsesInstanceConsumables() and inInstance then
-        local context = instanceType == "arena" and "pvp" or instanceType
-        if contextNames[context] then
-            return context
-        end
-    end
-    return "default"
 end
 
 function addon.HasSecondarySpec()
@@ -95,19 +52,12 @@ function addon.GetActiveSpec()
     return C_SpecializationInfo.GetActiveSpecGroup() == 2 and 2 or 1
 end
 
-function addon.GetItemChoice(spec, kind, context)
-    local choices = characterSettings[spec]
-    if context and context ~= "default" then
-        return choices[context][kind] or "inherit"
-    end
-    return choices[kind] or defaults[kind]
+function addon.GetItemChoice(spec, kind)
+    return characterSettings[spec][kind] or defaults[kind]
 end
 
-function addon.GetSelectedItem(spec, kind, context)
-    local choice = addon.GetItemChoice(spec, kind, context)
-    if choice == "inherit" then
-        choice = addon.GetItemChoice(spec, kind)
-    end
+function addon.GetSelectedItem(spec, kind)
+    local choice = addon.GetItemChoice(spec, kind)
     if choice == "auto" then
         return autoItems[kind]
     end
@@ -120,19 +70,14 @@ function addon.GetAutomaticItem(kind)
     return autoItems[kind]
 end
 
-function addon.SetItemChoice(spec, kind, choice, context)
-    context = context or "default"
-    local override = context ~= "default"
-    local inherit = override and choice == "inherit" and defaults[kind] ~= nil
-    if addon.IsCombat() or (spec == 2 and not addon.HasSecondarySpec()) or not contextNames[context]
-        or (not inherit and not IsItemChoice(kind, choice)) then
+function addon.SetItemChoice(spec, kind, choice)
+    if addon.IsCombat() or (spec == 2 and not addon.HasSecondarySpec()) or not IsItemChoice(kind, choice) then
         return
     end
-    if addon.GetItemChoice(spec, kind, context) == choice then
+    if addon.GetItemChoice(spec, kind) == choice then
         return
     end
-    local choices = override and characterSettings[spec][context] or characterSettings[spec]
-    choices[kind] = not inherit and choice or nil
+    characterSettings[spec][kind] = choice
     addon.RebuildDisplay()
 end
 

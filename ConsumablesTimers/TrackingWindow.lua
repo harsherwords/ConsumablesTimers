@@ -79,14 +79,34 @@ local function CreateRow()
         feedback:SetText(message)
     end)
 
-    row.instanceOnly = addon.CreateOptionsCheckbox(row, "In Instance Only")
-    row.instanceOnly:SetPoint("RIGHT", row.remove, "LEFT", -116, 0)
-    row.instanceOnly:SetScript("OnClick", function(self)
-        ToggleInstanceOnly(self, row.spellID)
+    row.locations = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+    row.locations:SetSize(132, 24)
+    row.locations:SetPoint("RIGHT", row.remove, "LEFT", -8, 0)
+    row.locations:SetDefaultText("Everywhere")
+    row.locations:SetSelectionText(function(selections)
+        if #selections > 1 then
+            return ("%d locations"):format(#selections)
+        end
+        return selections[1] and MenuUtil.GetElementText(selections[1]) or "Everywhere"
+    end)
+    row.locations:SetupMenu(function(_, root)
+        local function IsSelected(location)
+            return addon.IsSpellLocationSelected(row.spellID, location)
+        end
+        local function SelectLocation(location)
+            addon.SetSpellLocation(row.spellID, location)
+        end
+        root:CreateTitle("Show In")
+        root:CreateRadio("Everywhere", IsSelected, SelectLocation, "everywhere")
+        root:CreateRadio("Any Instance", IsSelected, SelectLocation, "instances")
+        root:CreateDivider()
+        for _, location in ipairs(addon.trackingLocations) do
+            root:CreateCheckbox(location.name, IsSelected, SelectLocation, location.id)
+        end
     end)
 
     row.warn = addon.CreateOptionsCheckbox(row, "Warn Missing")
-    row.warn:SetPoint("RIGHT", row.instanceOnly, "LEFT", -100, 0)
+    row.warn:SetPoint("RIGHT", row.locations, "LEFT", -100, 0)
     row.warn:SetScript("OnClick", ToggleMissingWarning)
 
     row.category = CreateCategoryDropdown(row, function(category)
@@ -121,6 +141,7 @@ local function ShowSpellRow(index, top, id, activeBuff)
     local category = activeBuff and pendingCategories[id] or addon.GetSpellCategory(id)
     if row.spellID ~= id then
         row.category:CloseMenu()
+        row.locations:CloseMenu()
     end
     row.spellID = id
     if row.category.categoryID ~= category then
@@ -143,8 +164,10 @@ local function ShowSpellRow(index, top, id, activeBuff)
     row.warn.warningKey = id
     row.warn:SetChecked(addon.ShouldWarnMissing(id))
     row.warn:SetShown(activeBuff == nil)
-    row.instanceOnly:SetChecked(addon.IsInstanceOnly(id))
-    row.instanceOnly:SetShown(activeBuff == nil)
+    row.locations:SetShown(activeBuff == nil)
+    if not activeBuff then
+        row.locations:SignalUpdate()
+    end
     row:Show()
 end
 
@@ -181,6 +204,7 @@ function addon.RefreshTrackingWindow()
     end
     for index = #ids + activeCount + 1, #rows do
         rows[index].category:CloseMenu()
+        rows[index].locations:CloseMenu()
         rows[index]:Hide()
     end
 
@@ -288,6 +312,7 @@ local function CreateTrackingWindow()
         inputCategory:CloseMenu()
         for _, row in ipairs(rows) do
             row.category:CloseMenu()
+            row.locations:CloseMenu()
         end
         pendingCategories = {}
         input:ClearFocus()
