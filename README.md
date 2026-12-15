@@ -39,7 +39,7 @@ Use each tracked spell’s **Show In** menu to choose **Everywhere**, **Any Inst
 
 Existing **Raids** selections carry over to all three raid sizes. Saved Battlegrounds, Arenas, and Scenarios selections carry over to **Other Instances**.
 
-<img src="images/ct-tracking.png" alt="Tracked Spells window with Warn Missing checkboxes for Well Fed, Weapon Oil, and tracked spells. Green checkmarks add active buffs." width="840">
+<img src="images/ct-tracking.png" alt="Tracked Spells window with the Show In menu open for Greater Mageblood Elixir. Raid 10, Raid 20, and Raid 40 are selected." width="840">
 
 ## On-Click Settings
 
