@@ -6,6 +6,8 @@ local missingColorInput, pickerCallback
 local missingColorSwatches = {}
 local clickOptions
 local specSections = {}
+local instanceConsumables, contextDropdown
+local editingContext = "default"
 
 local function ParseHexColor(text)
     return strtrim(text):upper():match("^#?(%x%x%x%x%x%x)$")
@@ -269,21 +271,26 @@ local function CreateConsumableDropdown(parent, spec, kind, caption, y)
     label:SetText(caption)
 
     local dropdown = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
-    dropdown:SetPoint("TOPLEFT", 78, -y)
+    dropdown:SetPoint("TOPLEFT", 105, -y)
     dropdown:SetSize(310, 24)
     dropdown:SetDefaultText("None")
     dropdown:SetupMenu(function(_, root)
-        local selected = addon.GetItemChoice(spec, kind)
+        local context = editingContext
+        local selected = addon.GetItemChoice(spec, kind, context)
         local function IsSelected(choice)
-            return addon.GetItemChoice(spec, kind) == choice
+            return addon.GetItemChoice(spec, kind, context) == choice
         end
         local function SelectItem(choice)
-            addon.SetItemChoice(spec, kind, choice)
+            addon.SetItemChoice(spec, kind, choice, context)
         end
 
         root:SetScrollMode(260)
+        if context ~= "default" then
+            root:CreateRadio("Use Default", IsSelected, SelectItem, "inherit")
+        end
         local id = addon.GetAutomaticItem(kind)
-        local autoLabel = id and ("Auto - " .. addon.GetConsumableName(id)) or "Auto (highest required level)"
+        local autoLabel = id and ("Auto - " .. addon.GetConsumableName(id))
+            or (kind == "flask" and "Auto (flasks only)" or "Auto (highest required level)")
         root:CreateRadio(autoLabel, IsSelected, SelectItem, "auto")
         root:CreateRadio("None", IsSelected, SelectItem, "none")
         local listed = false
@@ -313,19 +320,41 @@ local function BuildClickOptions()
     instructions:SetJustifyH("LEFT")
     instructions:SetText("Auto picks items from your bags with the highest Required Level you meet. Lock the timer window to click items or cast known helpful spells on yourself outside combat.")
 
+    instanceConsumables = addon.CreateOptionsCheckbox(clickOptions, "Instance Based Consumables")
+    instanceConsumables:SetPoint("TOPLEFT", 8, -53)
+    instanceConsumables:SetScript("OnClick", function(self)
+        addon.SetInstanceConsumables(self:GetChecked())
+        addon.RefreshClickOptions()
+    end)
+    contextDropdown = CreateFrame("DropdownButton", nil, clickOptions, "WowStyle1DropdownTemplate")
+    contextDropdown:SetPoint("TOPRIGHT", -8, -53)
+    contextDropdown:SetSize(177, 24)
+    contextDropdown:SetDefaultText("Default")
+    contextDropdown:SetupMenu(function(_, root)
+        for _, context in ipairs(addon.consumableContexts) do
+            root:CreateRadio(context.name, function(value) return editingContext == value end, function(value)
+                if not addon.IsCombat() then
+                    editingContext = value
+                    addon.RefreshClickOptions()
+                end
+            end, context.id)
+        end
+    end)
+
     for spec = 1, 2 do
         local section = CreateFrame("Frame", nil, clickOptions)
-        section:SetPoint("TOPLEFT", 0, -60 - (spec - 1) * 142)
+        section:SetPoint("TOPLEFT", 0, -91 - (spec - 1) * 142)
         section:SetSize(470, 130)
         section.header = section:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         section.header:SetPoint("TOPLEFT", 8, 0)
         section.food = CreateConsumableDropdown(section, spec, "food", "Food", 24)
-        section.flask = CreateConsumableDropdown(section, spec, "flask", "Flask", 57)
+        section.flask = CreateConsumableDropdown(section, spec, "flask", "Flask / Elixir", 57)
         section.weapon = CreateConsumableDropdown(section, spec, "weapon", "Weapon", 90)
         specSections[spec] = section
     end
     clickOptions:SetScript("OnShow", addon.RefreshClickOptions)
     clickOptions:SetScript("OnHide", function()
+        contextDropdown:CloseMenu()
         for _, section in ipairs(specSections) do
             section.food:CloseMenu()
             section.flask:CloseMenu()
@@ -339,6 +368,15 @@ function addon.RefreshClickOptions()
     if not clickOptions or not clickOptions:IsVisible() or addon.IsCombat() then
         return
     end
+    local enabled = addon.UsesInstanceConsumables()
+    instanceConsumables:SetChecked(enabled)
+    if enabled then
+        contextDropdown:GenerateMenu()
+    else
+        editingContext = "default"
+        contextDropdown:CloseMenu()
+    end
+    contextDropdown:SetShown(enabled)
     local activeSpec = addon.GetActiveSpec()
     for spec, section in ipairs(specSections) do
         local visible = spec == 1 or addon.HasSecondarySpec()

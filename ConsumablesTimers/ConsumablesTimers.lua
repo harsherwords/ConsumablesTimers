@@ -118,7 +118,7 @@ end
 local inCombat, enteredWorld
 local entries = {}
 local visibleEntries = {}
-local displaySpec, displayInInstance
+local displaySpec, displayInInstance, displayConsumableContext
 local observedWeaponImbue
 local classImbueSpells = { WARLOCK = 1237152, SHAMAN = 8017, ROGUE = 8679 }
 local classImbueSpell
@@ -209,11 +209,12 @@ function addon.Refresh()
     end
     local db = addon.db
     local combat = addon.IsCombat()
-    if not combat and displaySpec ~= addon.GetActiveSpec() then
+    local inInstance, instance = IsInInstance()
+    local consumableContext = addon.GetConsumableContext(inInstance, instance)
+    if not combat and (displaySpec ~= addon.GetActiveSpec() or displayConsumableContext ~= consumableContext) then
         addon.RebuildDisplay()
         return
     end
-    local inInstance, instance = IsInInstance()
     if inInstance ~= displayInInstance then
         LayoutVisibleEntries(inInstance)
     end
@@ -252,7 +253,9 @@ end
 
 function addon.RebuildDisplay()
     local db = addon.db
+    local inInstance, instance = IsInInstance()
     displaySpec = addon.GetActiveSpec()
+    displayConsumableContext = addon.GetConsumableContext(inInstance, instance)
     local groups = {}
     for _, category in ipairs(addon.categories) do
         groups[category.id] = {}
@@ -260,16 +263,17 @@ function addon.RebuildDisplay()
     local consumables = groups.consumables
     if not db.hideDefaultBuffs then
         consumables[1] = { key = "wellfed", label = DisplayLabel("wellfed", defaults.text.wellfed), icon = 136000,
-            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "food")) }
+            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "food", displayConsumableContext)) }
         consumables[2] = { key = "weapon", label = DisplayLabel("weapon", defaults.text.weapon),
-            icon = "Interface\\Icons\\INV_Potion_105", click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "weapon"), true) }
+            icon = "Interface\\Icons\\INV_Potion_105",
+            click = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "weapon", displayConsumableContext), true) }
         if addon.HasWeaponImbueTracker() then
             local label = DisplayLabel("imbue", defaults.text.imbue)
             consumables[3] = { key = "imbue", label = label, useResultName = label == defaults.text.imbue,
                 icon = classImbueSpell and addon.GetSpellIcon(classImbueSpell) or "Interface\\Icons\\INV_Enchant_DustStrange" }
         end
     end
-    local flask = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "flask"))
+    local flask = addon.GetItemClick(addon.GetSelectedItem(displaySpec, "flask", displayConsumableContext))
     if flask then
         consumables[#consumables + 1] = { key = "flask", label = DisplayLabel("flask", defaults.text.flask),
             icon = 134400, click = flask, useOnly = true }
@@ -291,7 +295,7 @@ function addon.RebuildDisplay()
         end
     end
 
-    LayoutVisibleEntries(IsInInstance())
+    LayoutVisibleEntries(inInstance)
     addon.UpdateInteraction()
     addon.Refresh()
     addon.RefreshTrackingWindow()

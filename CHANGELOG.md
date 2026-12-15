@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Add optional per-spec consumable choices for dungeons, raids, PvP instances, and scenarios. Each shortcut can use its default choice or an instance-specific one.
+- Make elixirs available as manual choices in the Flask / Elixir picker.
+
 ## 1.5.11
 
 - Save settings and tracked buffs per character. Use `/ct importlegacy` on a character to restore the old account-wide profile there.

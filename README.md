@@ -43,7 +43,9 @@ Check **In Instance Only** on a tracked spell to hide its timer and silence its 
 
 In `/ct` → **On-Click Settings**, set **Food**, **Flask**, and **Weapon** for your Primary spec. The Secondary spec pickers appear after you purchase that spec. Choices are saved per character and switch with your active spec.
 
-**Auto** picks the item in your bags with the highest **Required Level** you meet. You can choose an item manually or select **None** to disable its shortcut. The Weapon picker includes oils such as Lesser Mana Oil and Wizard Oil, sharpening stones, weightstones, and other temporary enhancements.
+**Auto** picks the item in your bags with the highest **Required Level** you meet. Choose elixirs manually in **Flask / Elixir**, where **Auto** selects from flasks. Select **None** to disable a shortcut. The Weapon picker includes oils such as Lesser Mana Oil and Wizard Oil, sharpening stones, weightstones, and other temporary enhancements.
+
+Turn on **Instance Based Consumables** to edit separate choices for **Dungeons**, **Raids**, **PvP** (battlegrounds and arenas), and **Scenarios**. Each item can use a specific choice, **Auto**, **None**, or **Use Default** for that spec. For example, choose Minor Cleric’s Elixir for dungeons and Greater Mageblood Elixir for raids, and leave both Weapon pickers on **Use Default** to share the same oil. Default choices also apply in the open world. Turning the feature off keeps your instance choices saved for later.
 
 <img src="images/on-click-tab.png" alt="On-Click Settings with Auto food selection for the Primary spec and manually selected Spotted Yellowtail for the active Secondary spec. Both specs use Auto for Lesser Mana Oil." width="600">
 
@@ -53,7 +55,7 @@ Lock the timer window to use its icons outside combat.
 | --- | --- | --- |
 | **Well Fed** | Use your chosen food. | Total items on the icon. |
 | **Weapon Oil** | Left-click to apply to the main hand. Right-click to apply to the off hand. | Total remaining uses on the icon. Two oils with five charges each show **10**. |
-| **Flask** | Use your chosen flask. Add its aura ID in **Tracking** for a buff countdown. | Total items in the row. |
+| **Flask** | Use your chosen flask or elixir. Add its aura ID in **Tracking** for a buff countdown. | Total items in the row. |
 | **Tracked buff** | Cast a known, non-passive helpful spell on yourself or use a matching bag item. Click **Magical Awareness** (`1297774`) to use the **Arcane Censer**, or **Well-Rested** (`429959`) to unroll your **Cozy Sleeping Bag**. | |
 
 Bag items usually match by their on-use spell ID. The Cozy Sleeping Bag has a separate match because placing it casts **Unroll Bag**. Rest inside the bag to gain Well-Rested and start the timer.
