@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2
+
+- Split the Tracking menu’s raid filter into **Raid 10**, **Raid 20**, and **Raid 40**. Existing raid selections carry over to all three sizes.
+- Group Battlegrounds, Arenas, and Scenarios under **Other Instances**.
+
 ## 1.6.1
 
 - Choose where each tracked spell appears from its **Show In** menu in Tracking. Select several locations for the same spell to control its timer and warning.

@@ -13,16 +13,21 @@ end
 addon.trackingLocations = {
     { id = "world", name = "Open World" },
     { id = "party", name = "Dungeons" },
-    { id = "raid", name = "Raids" },
-    { id = "pvp", name = "Battlegrounds" },
-    { id = "arena", name = "Arenas" },
-    { id = "scenario", name = "Scenarios" },
+    { id = "raid10", name = "Raid 10" },
+    { id = "raid20", name = "Raid 20" },
+    { id = "raid40", name = "Raid 40" },
     { id = "other", name = "Other Instances" },
 }
 local locationNames = {}
 for _, location in ipairs(addon.trackingLocations) do
     locationNames[location.id] = location.name
 end
+local raidLocationsByCap = { [10] = "raid10", [20] = "raid20", [40] = "raid40" }
+local raidLocationsByMap = {
+    [3052] = "raid10", -- The Barrow Deeps
+    [2981] = "raid20", -- Hyjal Summit
+    [249] = "raid40", -- Onyxia's Lair
+}
 
 local defaults = {
     outOfCombatOnly = false,
@@ -94,6 +99,27 @@ function addon.ParseSpellID(text)
     end
 end
 
+local function LoadSpellLocations(saved)
+    if type(saved) ~= "table" then
+        return
+    end
+    local locations = {}
+    for location in pairs(locationNames) do
+        if saved[location] == true then
+            locations[location] = true
+        end
+    end
+    if saved.raid == true then
+        for _, location in pairs(raidLocationsByCap) do
+            locations[location] = true
+        end
+    end
+    if saved.pvp == true or saved.arena == true or saved.scenario == true then
+        locations.other = true
+    end
+    return next(locations) and locations or nil
+end
+
 local function LoadDatabase(saved)
     local db = ApplyDefaults(saved, defaults)
     if not db.missingColor:match("^%x%x%x%x%x%x$") then
@@ -114,6 +140,7 @@ local function LoadDatabase(saved)
     end
     local spells = {}
     local categories = {}
+    local spellLocations = {}
     for key, label in pairs(db.spells) do
         local id = tonumber(key)
         if addon.IsSpellID(id) and type(label) == "string" then
@@ -122,10 +149,12 @@ local function LoadDatabase(saved)
             if categoryNames[category] then
                 categories[id] = category
             end
+            spellLocations[id] = LoadSpellLocations(db.spellLocations[id] or db.spellLocations[tostring(id)])
         end
     end
     db.spells = spells
     db.spellCategories = categories
+    db.spellLocations = spellLocations
     ConsumablesTimersCharacterDB.settings = db
     addon.db = db
 end
@@ -242,6 +271,12 @@ end
 local function GetTrackingLocation(inInstance, instance)
     if not inInstance then
         return "world"
+    end
+    if instance == "raid" then
+        local _, _, _, _, cap, _, _, mapID = GetInstanceInfo()
+        local reportedLocation = not issecretvalue(cap) and raidLocationsByCap[cap]
+        local knownLocation = not issecretvalue(mapID) and raidLocationsByMap[mapID]
+        return reportedLocation or knownLocation or "other"
     end
     return locationNames[instance] and instance or "other"
 end

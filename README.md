@@ -35,7 +35,9 @@ Each row shows the buff icon, spell name, and spell ID. **Config** returns to yo
 
 Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
 
-Use each tracked spell’s **Show In** menu to choose **Everywhere**, **Any Instance**, or any combination of specific locations. For example, show Minor Cleric’s Elixir (`1250922`) in **Dungeons** and Greater Mageblood Elixir (`1250948`) in **Raids**. A spell’s timer and missing-buff warning only appear in its selected locations. Clearing the last specific location returns that spell to **Everywhere**. **Well Fed** and **Weapon Oil** have their own **In Instance Only** checkboxes above the spell list.
+Use each tracked spell’s **Show In** menu to choose **Everywhere**, **Any Instance**, or any combination of **Open World**, **Dungeons**, **Raid 10**, **Raid 20**, **Raid 40**, and **Other Instances**. Raid filters use the instance’s player cap. For example, show Minor Cleric’s Elixir (`1250922`) in **Dungeons** and Greater Mageblood Elixir (`1250948`) in all three raid sizes. The timer and missing-buff warning only appear in the selected locations. Clearing the last specific location returns that spell to **Everywhere**. **Well Fed** and **Weapon Oil** have their own **In Instance Only** checkboxes above the spell list.
+
+Existing **Raids** selections carry over to all three raid sizes. Saved Battlegrounds, Arenas, and Scenarios selections carry over to **Other Instances**.
 
 <img src="images/ct-tracking.png" alt="Tracked Spells window with Warn Missing checkboxes for Well Fed, Weapon Oil, and tracked spells. Green checkmarks add active buffs." width="840">
 
