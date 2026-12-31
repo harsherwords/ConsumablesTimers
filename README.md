@@ -28,10 +28,16 @@ Settings and tracked buffs are saved per character. If you’re upgrading from v
 **Weapon Imbue** has its own timer for Warlock Firestones and Spellstones, Rogue poisons, and Shaman imbues. The row also appears for other classes when the game reports an imbue. Each weapon timer shows the longest remaining effect of its type across equipped weapons.
 
 1. Open `/ct tracking` or choose **Tracking** in `/ct`.
-2. Under **Active buffs**, choose a category and click the green checkmark next to a faded row. To add a buff by ID, enter its **aura spell ID**, choose a category, and click **Track** or press Enter. For example, Well-Rested is `429959`.
-3. Use a tracked row’s dropdown to move it between **Consumables**, **Party & Raid**, and **Personal**. Each populated category gets its own section in the timer window. Click **X** to remove a tracked buff. If it is still active, it returns to the faded list.
+2. Under **Active buffs to add**, choose a category and click the green checkmark next to a faded row. To add a buff by ID, enter its **aura spell ID** in **Add tracked buff**, choose a category, and click **Track** or press Enter. For example, Well-Rested is `429959`.
+3. Use a tracked row’s dropdown to move it between **Consumables**, **Party & Raid**, and **Personal**. Each populated category gets its own section in the tracking list and timer window. Click **X** and confirm to remove a tracked buff. If it is still active, it returns to the faded list.
 
 Each row shows the buff icon, spell name, and spell ID. **Config** returns to your previous settings tab.
+
+### Specialization profiles
+
+By default, both specs share the character’s tracking list. Enable **Track separately by specialization** in **Tracking profiles** to create independent Primary and Secondary profiles from the current shared list. Use the **Editing** dropdown to adjust either purchased spec. The main timer and warnings follow your active spec, including each profile’s tracked spells, categories, location filters, and default buff warning and instance settings.
+
+Uncheck the option to use the shared list again. Re-enable it to resume your previously saved specialization profiles. **Reset spec profiles** replaces both spec profiles with fresh copies of the shared list after confirmation. Tracking slash commands use the active profile.
 
 Use **Warn Missing** to choose which tracked buffs appear in the large warning. The controls for **Well Fed**, **Weapon Oil**, and **Weapon Imbue** (when available) are above the spell list. Each checkbox starts checked and takes effect when **Show large missing-buff warnings outside combat** is enabled in `/ct` → **General**.
 
@@ -64,7 +70,7 @@ Food and weapon counts are **green** at 21 or more, **yellow** at 2–20, and **
 
 ## Customize
 
-Open `/ct` → **General** to adjust the timer window.
+Open `/ct` → **General** to adjust the timer window. Settings are grouped into Timer window, Visibility, Warnings, Window and buff labels, Timer and warning messages, and Text appearance.
 
 - **Visibility** can be limited to out-of-combat play. You can also hide the default Well Fed, Weapon Oil, and Weapon Imbue rows or mute the addon independently in the world, dungeons, and raids.
 - **Missing-buff warnings** can display a large message outside combat for buffs checked in **Tracking**. The timer rows still show **Missing** for all missing tracked buffs. Pick a swatch, use the color picker, or enter a hex code to change the timer text color.
@@ -86,7 +92,7 @@ Timers stay visible by default. When WoW restricts access to a timer, the row re
 | `/ct` or `/ct options` | Open settings. |
 | `/ct tracking` | Open the tracked spells window. |
 | `/ct add <spellID>` | Track a buff by its aura spell ID. |
-| `/ct remove <spellID>` | Remove an added buff. |
+| `/ct remove <spellID>` | Remove an added buff from the active tracking profile after confirmation. |
 | `/ct label <spellID> <text>` | Rename an added buff. Use `wellfed` or `weapon` for the built-in labels. Omit the text to reset the label. |
 | `/ct list` | List tracked buffs. |
 | `/ct importlegacy` | Replace this character’s settings and tracked buffs with the old account-wide profile. |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0-beta.1
+
+- Add optional per-specialization tracking profiles copied from the shared list on first use. Switching back to shared tracking retains both spec profiles.
+- Add confirmation dialogs for profile resets, removing tracked spells, and importing old settings.
+- Organize the Tracking, General, and On-Click Settings windows into sections, with category-grouped tracker rows and a profile selector.
+
 ## 1.6.2
 
 - Split the Tracking menu’s raid filter into **Raid 10**, **Raid 20**, and **Raid 40**. Existing raid selections carry over to all three sizes.

@@ -6,13 +6,14 @@ local missingColorInput, pickerCallback
 local missingColorSwatches = {}
 local clickOptions
 local specSections = {}
+local confirmation, confirmationAction, confirmationText, confirmationButton
 
 local function ParseHexColor(text)
     return strtrim(text):upper():match("^#?(%x%x%x%x%x%x)$")
 end
 
-local function Label(text, x, y, template)
-    local label = content:CreateFontString(nil, "ARTWORK", template or "GameFontHighlight")
+local function Label(parent, text, x, y, template)
+    local label = parent:CreateFontString(nil, "ARTWORK", template or "GameFontHighlight")
     label:SetPoint("TOPLEFT", x, -y)
     label:SetText(text)
     return label
@@ -32,8 +33,8 @@ function addon.CreateOptionsCheckbox(parent, text)
     return check
 end
 
-local function EditBox(x, y, width, maxLetters)
-    local edit = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+local function EditBox(parent, x, y, width, maxLetters)
+    local edit = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     edit:SetPoint("TOPLEFT", x, -y)
     edit:SetSize(width, 24)
     edit:SetAutoFocus(false)
@@ -48,6 +49,17 @@ function addon.CreateOptionsButton(parent, text, width)
     button:SetSize(width, 24)
     button:SetText(text)
     return button
+end
+
+function addon.CreateOptionsSection(parent, title, x, y, width, height)
+    local section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    section:SetPoint("TOPLEFT", x, -y)
+    section:SetSize(width, height)
+    section:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    section:SetBackdropColor(0.11, 0.13, 0.16, 0.85)
+    section:SetBackdropBorderColor(0.26, 0.30, 0.36, 1)
+    section.header = Label(section, title, 12, 10, "GameFontNormal")
+    return section
 end
 
 local function CloseMissingColorPicker()
@@ -83,11 +95,11 @@ local function OpenMissingColorPicker()
     })
 end
 
-local function AddMissingColorOptions(y)
-    Label("Missing text color", 12, y + 6)
+local function AddMissingColorOptions(parent, y)
+    Label(parent, "Missing text color", 12, y + 6)
     local presets = { "FF5E5E", "FFA256", "FFDB72", "79DB95", "77BDFF", "FFFFFF" }
     for index, hex in ipairs(presets) do
-        local swatch = CreateFrame("Button", nil, content)
+        local swatch = CreateFrame("Button", nil, parent)
         swatch:SetPoint("TOPLEFT", 140 + (index - 1) * 24, -y - 2)
         swatch:SetSize(20, 20)
         local border = swatch:CreateTexture(nil, "BACKGROUND")
@@ -105,10 +117,10 @@ local function AddMissingColorOptions(y)
         missingColorSwatches[hex] = border
     end
 
-    local pickerButton = addon.CreateOptionsButton(content, "Color picker", 87)
+    local pickerButton = addon.CreateOptionsButton(parent, "Color picker", 87)
     pickerButton:SetPoint("TOPLEFT", 289, -y)
     pickerButton:SetScript("OnClick", OpenMissingColorPicker)
-    missingColorInput = EditBox(384, y, 68, 7)
+    missingColorInput = EditBox(parent, 384, y, 68, 7)
     missingColorInput:SetScript("OnTextChanged", function(self)
         local selected = ParseHexColor(self:GetText())
         for hex, border in pairs(missingColorSwatches) do
@@ -184,69 +196,89 @@ local function ApplyText()
 end
 
 local function AddBehaviorOptions()
-    Label("Behavior", 10, 10, "GameFontNormal")
-    local settings = {
-        { "outOfCombatOnly", "Show timers only outside combat" },
-        { "warn", "Show large missing-buff warnings outside combat" },
-        { "disableWorld", "Disable in the world" },
-        { "disableDungeon", "Disable in dungeons" },
-        { "disableRaid", "Disable in raids" },
-        { "locked", "Lock timer and warning positions" },
-        { "showLabels", "Show buff names beside the icons" },
-        { "hideDefaultBuffs", "Hide the default consumable trackers" },
+    local top = 4
+    local groups = {
+        { title = "Timer window", settings = {
+            { "locked", "Lock timer and warning positions" },
+            { "showLabels", "Show buff names beside the icons" },
+            { "hideDefaultBuffs", "Hide the default consumable trackers" },
+        } },
+        { title = "Visibility", settings = {
+            { "outOfCombatOnly", "Show timers only outside combat" },
+            { "disableWorld", "Disable in the world" },
+            { "disableDungeon", "Disable in dungeons" },
+            { "disableRaid", "Disable in raids" },
+        } },
+        { title = "Warnings", settings = {
+            { "warn", "Show large missing-buff warnings outside combat" },
+        } },
     }
-    for index, setting in ipairs(settings) do
-        local key, name = unpack(setting)
-        local check = addon.CreateOptionsCheckbox(content, name)
-        check:SetPoint("TOPLEFT", 10, -28 - (index - 1) * 25)
-        checks[key] = check
-        check:SetScript("OnClick", function(self)
-            if addon.IsCombat() then
-                self:SetChecked(addon.db[key])
-                return
-            end
-            local checked = self:GetChecked() and true or false
-            if key == "locked" then
-                addon.SetLocked(checked)
-            else
-                addon.db[key] = checked
-                addon.RebuildDisplay()
-            end
-        end)
+    for _, group in ipairs(groups) do
+        local height = 36 + #group.settings * 25
+        local section = addon.CreateOptionsSection(content, group.title, 4, top, 475, height)
+        for index, setting in ipairs(group.settings) do
+            local key, name = unpack(setting)
+            local check = addon.CreateOptionsCheckbox(section, name)
+            check:SetPoint("TOPLEFT", 12, -29 - (index - 1) * 25)
+            checks[key] = check
+            check:SetScript("OnClick", function(self)
+                if addon.IsCombat() then
+                    self:SetChecked(addon.db[key])
+                    return
+                end
+                local checked = self:GetChecked() and true or false
+                if key == "locked" then
+                    addon.SetLocked(checked)
+                else
+                    addon.db[key] = checked
+                    addon.RebuildDisplay()
+                end
+            end)
+        end
+        top = top + height + 10
     end
+    return top
 end
 
-local function AddTextOptions()
-    local offset = 25
-    Label("Display text", 10, 220 + offset, "GameFontNormal")
-    local fields = {
-        { "title", "Window title" }, { "wellfed", "Food label" }, { "weapon", "Weapon label" },
-        { "missing", "Missing timer" }, { "active", "Timer with no expiry" },
-        { "unavailable", "Unavailable timer" }, { "inCombat", "Unavailable in combat" },
-        { "warning", "Warning message (%s = buff names)" },
-        { "flask", "Flask label" }, { "imbue", "Weapon imbue label" },
+local function AddTextOptions(top)
+    local groups = {
+        { title = "Window and buff labels", fields = {
+            { "title", "Window title" }, { "wellfed", "Food label" }, { "weapon", "Weapon label" },
+            { "flask", "Flask label" }, { "imbue", "Weapon imbue label" },
+        } },
+        { title = "Timer and warning messages", color = true, fields = {
+            { "missing", "Missing timer" }, { "active", "Timer with no expiry" },
+            { "unavailable", "Unavailable timer" }, { "inCombat", "Unavailable in combat" },
+            { "warning", "Warning message (%s = buff names)" },
+        } },
     }
-    for index, field in ipairs(fields) do
-        local key, name = unpack(field)
-        local y = 244 + offset + (index - 1) * 30 + (index > 4 and 34 or 0)
-        Label(name, 12, y + 6)
-        textInputs[key] = EditBox(230, y, 222, key == "warning" and 180 or 80)
+    for _, group in ipairs(groups) do
+        local height = 40 + #group.fields * 30 + (group.color and 32 or 0)
+        local section = addon.CreateOptionsSection(content, group.title, 4, top, 475, height)
+        for index, field in ipairs(group.fields) do
+            local key, name = unpack(field)
+            local y = 31 + (index - 1) * 30
+            Label(section, name, 12, y + 6)
+            textInputs[key] = EditBox(section, 230, y, 222, key == "warning" and 180 or 80)
+        end
+        if group.color then
+            AddMissingColorOptions(section, 31 + #group.fields * 30)
+        end
+        top = top + height + 10
     end
-    AddMissingColorOptions(364 + offset)
 
-    offset = offset + 60
-    Label("Text appearance", 10, 529 + offset, "GameFontNormal")
-    Label("Font", 104, 555 + offset)
-    Label("Size", 252, 555 + offset)
-    Label("Hex color", 312, 555 + offset)
+    local section = addon.CreateOptionsSection(content, "Text appearance", 4, top, 475, 204)
+    Label(section, "Font", 104, 31)
+    Label(section, "Size", 252, 31)
+    Label(section, "Hex color", 312, 31)
     local textStyles = { { "title", "Title" }, { "label", "Buff names" },
         { "timer", "Timers" }, { "warning", "Warning" } }
     for index, style in ipairs(textStyles) do
         local key, name = unpack(style)
-        local y = 576 + offset + (index - 1) * 32
-        Label(name, 12, y + 5)
+        local y = 52 + (index - 1) * 32
+        Label(section, name, 12, y + 5)
         local inputs = {}
-        inputs.font = addon.CreateOptionsButton(content, "", 126)
+        inputs.font = addon.CreateOptionsButton(section, "", 126)
         inputs.font:SetPoint("TOPLEFT", 101, -y)
         inputs.font:SetScript("OnClick", function(self)
             if not addon.IsCombat() then
@@ -254,13 +286,14 @@ local function AddTextOptions()
                 self:SetText(addon.fonts[inputs.fontIndex].name)
             end
         end)
-        inputs.size = EditBox(253, y, 43, 2)
-        inputs.color = EditBox(312, y, 71, 7)
-        inputs.outline = addon.CreateOptionsCheckbox(content, "Outline")
+        inputs.size = EditBox(section, 253, y, 43, 2)
+        inputs.color = EditBox(section, 312, y, 71, 7)
+        inputs.outline = addon.CreateOptionsCheckbox(section, "Outline")
         inputs.outline:SetPoint("TOPLEFT", 395, -y + 2)
         styleInputs[key] = inputs
     end
-    Label("Change added spell labels with /ct label <spellID> <text>.", 12, 717 + offset)
+    Label(content, "Change added spell labels with /ct label <spellID> <text>.", 12, top + 214)
+    return top + 239
 end
 
 local function CreateConsumableDropdown(parent, spec, kind, caption, y)
@@ -312,17 +345,13 @@ local function BuildClickOptions()
     instructions:SetPoint("TOPLEFT", 8, -4)
     instructions:SetPoint("TOPRIGHT", -8, -4)
     instructions:SetJustifyH("LEFT")
-    instructions:SetText("Auto picks items from your bags with the highest Required Level you meet. Lock the timer window to click items or cast known helpful spells on yourself outside combat.")
+    instructions:SetText("Choose your item shortcuts for each spec. Auto uses the highest required level you meet. Lock the timer window to use items or cast tracked spells outside combat.")
 
     for spec = 1, 2 do
-        local section = CreateFrame("Frame", nil, clickOptions)
-        section:SetPoint("TOPLEFT", 0, -60 - (spec - 1) * 142)
-        section:SetSize(470, 130)
-        section.header = section:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        section.header:SetPoint("TOPLEFT", 8, 0)
-        section.food = CreateConsumableDropdown(section, spec, "food", "Food", 24)
-        section.flask = CreateConsumableDropdown(section, spec, "flask", "Flask / Elixir", 57)
-        section.weapon = CreateConsumableDropdown(section, spec, "weapon", "Weapon", 90)
+        local section = addon.CreateOptionsSection(clickOptions, "", 0, 60 + (spec - 1) * 152, 490, 142)
+        section.food = CreateConsumableDropdown(section, spec, "food", "Food", 32)
+        section.flask = CreateConsumableDropdown(section, spec, "flask", "Flask / Elixir", 65)
+        section.weapon = CreateConsumableDropdown(section, spec, "weapon", "Weapon", 98)
         specSections[spec] = section
     end
     clickOptions:SetScript("OnShow", addon.RefreshClickOptions)
@@ -347,6 +376,11 @@ function addon.RefreshClickOptions()
         if visible then
             local title = spec == 1 and "Primary spec" or "Secondary spec"
             section.header:SetText(activeSpec == spec and title .. " (active)" or title)
+            if activeSpec == spec then
+                section:SetBackdropBorderColor(0.65, 0.50, 0.25, 1)
+            else
+                section:SetBackdropBorderColor(0.26, 0.30, 0.36, 1)
+            end
             section.food:GenerateMenu()
             section.flask:GenerateMenu()
             section.weapon:GenerateMenu()
@@ -371,6 +405,7 @@ function addon.CreateOptionsWindow(name, caption, width, height)
     window:SetPoint("CENTER")
     window:SetSize(width, height)
     window:SetFrameStrata("DIALOG")
+    window:SetClampedToScreen(true)
     window:EnableMouse(true)
     window:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -387,6 +422,45 @@ function addon.CreateOptionsWindow(name, caption, width, height)
     return window
 end
 
+function addon.CloseConfirmation()
+    if confirmation then
+        confirmation:Hide()
+    end
+end
+
+function addon.ConfirmChange(message, acceptLabel, action)
+    if addon.IsCombat() then
+        return
+    end
+    if not confirmation then
+        confirmation = addon.CreateOptionsWindow("ConsumablesTimersConfirmation", "Confirm change", 432, 164)
+        confirmation:SetFrameStrata("FULLSCREEN_DIALOG")
+        confirmationText = Label(confirmation, "", 18, 44)
+        confirmationText:SetPoint("TOPRIGHT", -18, -44)
+        confirmationText:SetJustifyH("LEFT")
+        confirmationText:SetWordWrap(true)
+        local cancel = addon.CreateOptionsButton(confirmation, "Cancel", 100)
+        cancel:SetPoint("BOTTOMRIGHT", -16, 15)
+        cancel:SetScript("OnClick", addon.CloseConfirmation)
+        confirmationButton = addon.CreateOptionsButton(confirmation, "Confirm", 112)
+        confirmationButton:SetPoint("RIGHT", cancel, "LEFT", -8, 0)
+        confirmationButton:SetScript("OnClick", function()
+            local callback = confirmationAction
+            addon.CloseConfirmation()
+            if callback and not addon.IsCombat() then
+                callback()
+            end
+        end)
+        confirmation:SetScript("OnHide", function()
+            confirmationAction = nil
+        end)
+    end
+    confirmationAction = action
+    confirmationText:SetText(message)
+    confirmationButton:SetText(acceptLabel)
+    confirmation:Show()
+end
+
 function addon.OpenOptions()
     if addon.IsCombat() then
         return
@@ -399,10 +473,9 @@ function addon.OpenOptions()
         scroll:SetPoint("TOPLEFT", 13, -74)
         scroll:SetPoint("BOTTOMRIGHT", -30, 51)
         content = CreateFrame("Frame", nil, scroll)
-        content:SetSize(485, 830)
+        content:SetSize(485, 1)
         scroll:SetScrollChild(content)
-        AddBehaviorOptions()
-        AddTextOptions()
+        content:SetHeight(AddTextOptions(AddBehaviorOptions()))
 
         local apply = addon.CreateOptionsButton(panel, "Apply text settings", 140)
         apply:SetPoint("BOTTOMRIGHT", -13, 14)

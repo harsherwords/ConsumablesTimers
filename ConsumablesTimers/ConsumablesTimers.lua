@@ -53,6 +53,11 @@ local defaults = {
         timer = { font = 1, size = 14, color = "FFFFFF", outline = true },
         warning = { font = 1, size = 28, color = "FF655A", outline = true },
     },
+    perSpecTracking = false,
+    trackingProfiles = {},
+}
+
+local trackingDefaults = {
     spells = {},
     spellCategories = {},
     instanceOnlySpells = {},
@@ -120,8 +125,42 @@ local function LoadSpellLocations(saved)
     return next(locations) and locations or nil
 end
 
+local function LoadTrackingProfile(profile)
+    profile = ApplyDefaults(profile, trackingDefaults)
+    local spells, categories, locations = {}, {}, {}
+    for key, label in pairs(profile.spells) do
+        local id = tonumber(key)
+        if addon.IsSpellID(id) and type(label) == "string" then
+            spells[id] = label
+            local category = profile.spellCategories[id] or profile.spellCategories[tostring(id)]
+            if categoryNames[category] then
+                categories[id] = category
+            end
+            locations[id] = LoadSpellLocations(profile.spellLocations[id] or profile.spellLocations[tostring(id)])
+        end
+    end
+    profile.spells, profile.spellCategories, profile.spellLocations = spells, categories, locations
+    return profile
+end
+
+local function CopyTrackingProfile(profile)
+    local copy = {}
+    for key in pairs(trackingDefaults) do
+        copy[key] = CopySettings(profile[key])
+    end
+    return copy
+end
+
+local function EnsureTrackingProfiles(db)
+    for spec = 1, 2 do
+        if type(db.trackingProfiles[spec]) ~= "table" then
+            db.trackingProfiles[spec] = CopyTrackingProfile(db)
+        end
+    end
+end
+
 local function LoadDatabase(saved)
-    local db = ApplyDefaults(saved, defaults)
+    local db = LoadTrackingProfile(ApplyDefaults(saved, defaults))
     if not db.missingColor:match("^%x%x%x%x%x%x$") then
         db.missingColor = defaults.missingColor
     end
@@ -138,23 +177,17 @@ local function LoadDatabase(saved)
             end
         end
     end
-    local spells = {}
-    local categories = {}
-    local spellLocations = {}
-    for key, label in pairs(db.spells) do
-        local id = tonumber(key)
-        if addon.IsSpellID(id) and type(label) == "string" then
-            spells[id] = label
-            local category = db.spellCategories[id] or db.spellCategories[key] or db.spellCategories[tostring(id)]
-            if categoryNames[category] then
-                categories[id] = category
-            end
-            spellLocations[id] = LoadSpellLocations(db.spellLocations[id] or db.spellLocations[tostring(id)])
+    for spec = 1, 2 do
+        local profile = db.trackingProfiles[spec]
+        if type(profile) == "table" then
+            db.trackingProfiles[spec] = LoadTrackingProfile(profile)
+        else
+            db.trackingProfiles[spec] = nil
         end
     end
-    db.spells = spells
-    db.spellCategories = categories
-    db.spellLocations = spellLocations
+    if db.perSpecTracking then
+        EnsureTrackingProfiles(db)
+    end
     ConsumablesTimersCharacterDB.settings = db
     addon.db = db
 end
@@ -167,63 +200,101 @@ local observedWeaponImbue
 local classImbueSpells = { WARLOCK = 1237152, SHAMAN = 8017, ROGUE = 8679 }
 local classImbueSpell
 
+function addon.GetTrackingProfile(spec)
+    local db = addon.db
+    if db.perSpecTracking then
+        return db.trackingProfiles[spec or addon.GetActiveSpec()]
+    end
+    return db
+end
+
+function addon.GetTrackingProfileName(spec)
+    if not addon.db.perSpecTracking then
+        return "Shared"
+    end
+    return (spec or addon.GetActiveSpec()) == 2 and "Secondary" or "Primary"
+end
+
+function addon.SetPerSpecTracking(enabled)
+    if addon.IsCombat() then
+        return
+    end
+    local db = addon.db
+    if enabled then
+        EnsureTrackingProfiles(db)
+    end
+    db.perSpecTracking = enabled and true or false
+    addon.RebuildDisplay()
+end
+
+function addon.ResetTrackingProfiles()
+    if addon.IsCombat() then
+        return
+    end
+    local db = addon.db
+    db.trackingProfiles = { CopyTrackingProfile(db), CopyTrackingProfile(db) }
+    addon.RebuildDisplay()
+end
+
 function addon.HasWeaponImbueTracker()
     return classImbueSpell ~= nil or observedWeaponImbue == true
 end
 
-function addon.GetSpellCategory(id)
-    return addon.db.spellCategories[id] or "personal"
+function addon.GetSpellCategory(id, spec)
+    return addon.GetTrackingProfile(spec).spellCategories[id] or "personal"
 end
 
 function addon.GetCategoryName(id)
     return categoryNames[id]
 end
 
-function addon.SetSpellCategory(id, category)
-    if not addon.IsCombat() and addon.db.spells[id] and categoryNames[category] then
-        addon.db.spellCategories[id] = category
+function addon.SetSpellCategory(id, category, spec)
+    local profile = addon.GetTrackingProfile(spec)
+    if not addon.IsCombat() and profile.spells[id] and categoryNames[category] then
+        profile.spellCategories[id] = category
         addon.RebuildDisplay()
     end
 end
 
-function addon.IsInstanceOnly(key)
-    return addon.db.instanceOnlySpells[key] == true
+function addon.IsInstanceOnly(key, spec)
+    return addon.GetTrackingProfile(spec).instanceOnlySpells[key] == true
 end
 
-function addon.SetInstanceOnly(key, enabled)
-    if addon.IsCombat() or (key ~= "wellfed" and key ~= "weapon" and not addon.db.spells[key]) then
+function addon.SetInstanceOnly(key, enabled, spec)
+    local profile = addon.GetTrackingProfile(spec)
+    if addon.IsCombat() or (key ~= "wellfed" and key ~= "weapon" and not profile.spells[key]) then
         return
     end
-    addon.db.instanceOnlySpells[key] = enabled and true or nil
+    profile.instanceOnlySpells[key] = enabled and true or nil
     addon.RebuildDisplay()
 end
 
-local function GetSpellLocations(id)
-    local locations = addon.db.spellLocations[id]
+local function GetSpellLocations(id, spec)
+    local locations = addon.GetTrackingProfile(spec).spellLocations[id]
     return type(locations) == "table" and next(locations) and locations or nil
 end
 
-function addon.IsSpellLocationSelected(id, location)
-    local locations = GetSpellLocations(id)
+function addon.IsSpellLocationSelected(id, location, spec)
+    local locations = GetSpellLocations(id, spec)
     if locations then
         return locations[location] == true
     end
-    return location == (addon.IsInstanceOnly(id) and "instances" or "everywhere")
+    return location == (addon.IsInstanceOnly(id, spec) and "instances" or "everywhere")
 end
 
-function addon.SetSpellLocation(id, location)
-    local db = addon.db
-    if addon.IsCombat() or not db.spells[id] then
+function addon.SetSpellLocation(id, location, spec)
+    local profile = addon.GetTrackingProfile(spec)
+    if addon.IsCombat() or not profile.spells[id] then
         return
     end
     if location == "everywhere" or location == "instances" then
-        db.spellLocations[id] = nil
-        db.instanceOnlySpells[id] = location == "instances" or nil
+        profile.spellLocations[id] = nil
+        profile.instanceOnlySpells[id] = location == "instances" or nil
     elseif locationNames[location] then
-        local locations = GetSpellLocations(id) or {}
+        local locations = GetSpellLocations(id, spec) or {}
         locations[location] = locations[location] ~= true or nil
-        db.spellLocations[id] = next(locations) and locations or nil
-        db.instanceOnlySpells[id] = nil
+        profile.spellLocations[id] = next(locations) and locations or nil
+        profile.instanceOnlySpells[id] = nil
     else
         return
     end
@@ -239,15 +310,16 @@ function addon.IsCombat()
     return inCombat or InCombatLockdown()
 end
 
-function addon.ShouldWarnMissing(key)
-    return addon.db.disabledMissingWarnings[key] ~= true
+function addon.ShouldWarnMissing(key, spec)
+    return addon.GetTrackingProfile(spec).disabledMissingWarnings[key] ~= true
 end
 
-function addon.SetMissingWarning(key, enabled)
-    if addon.IsCombat() or (type(key) == "number" and not addon.db.spells[key]) then
+function addon.SetMissingWarning(key, enabled, spec)
+    local profile = addon.GetTrackingProfile(spec)
+    if addon.IsCombat() or (type(key) == "number" and not profile.spells[key]) then
         return
     end
-    addon.db.disabledMissingWarnings[key] = not enabled or nil
+    profile.disabledMissingWarnings[key] = not enabled or nil
     addon.Refresh()
 end
 
@@ -319,7 +391,7 @@ function addon.Refresh()
         addon.HideDisplay()
         return
     end
-    local food, timers = addon.ReadAuras(db.spells, GetTime())
+    local food, timers = addon.ReadAuras(addon.GetTrackingProfile().spells, GetTime())
     if not db.hideDefaultBuffs then
         timers.wellfed = food
         timers.weapon, timers.imbue = addon.ReadWeapon()
@@ -339,9 +411,9 @@ local function DisplayLabel(key, fallback)
     return label ~= "" and label or fallback
 end
 
-function addon.GetTrackedSpellIDs()
+function addon.GetTrackedSpellIDs(spec)
     local ids = {}
-    for id in pairs(addon.db.spells) do
+    for id in pairs(addon.GetTrackingProfile(spec).spells) do
         ids[#ids + 1] = id
     end
     table.sort(ids)
@@ -351,6 +423,7 @@ end
 function addon.RebuildDisplay()
     local db = addon.db
     displaySpec = addon.GetActiveSpec()
+    local profile = addon.GetTrackingProfile(displaySpec)
     local groups = {}
     for _, category in ipairs(addon.categories) do
         groups[category.id] = {}
@@ -374,12 +447,12 @@ function addon.RebuildDisplay()
             icon = 134400, click = flask, useOnly = true }
     end
 
-    for _, id in ipairs(addon.GetTrackedSpellIDs()) do
-        local label = db.spells[id]
+    for _, id in ipairs(addon.GetTrackedSpellIDs(displaySpec)) do
+        local label = profile.spells[id]
         if label == "" then
             label = C_Spell.GetSpellName(id) or ("Spell " .. id)
         end
-        local group = groups[addon.GetSpellCategory(id)]
+        local group = groups[addon.GetSpellCategory(id, displaySpec)]
         group[#group + 1] = { key = id, label = label, icon = addon.GetSpellIcon(id), click = addon.GetTrackedBuffClick(id) }
     end
     entries = {}
@@ -402,7 +475,20 @@ local function RequestSpell(id)
     end
 end
 
-function addon.SetTrackedSpell(id, track, category)
+local function RequestTrackingSpellData()
+    local db = addon.db
+    local seen = {}
+    for _, profile in pairs({ db, db.trackingProfiles[1], db.trackingProfiles[2] }) do
+        for id in pairs(profile.spells) do
+            if not seen[id] then
+                seen[id] = true
+                RequestSpell(id)
+            end
+        end
+    end
+end
+
+function addon.SetTrackedSpell(id, track, category, spec)
     if addon.IsCombat() then
         return false, "ConsumablesTimers is locked during combat."
     end
@@ -410,20 +496,21 @@ function addon.SetTrackedSpell(id, track, category)
         return false, "Enter a valid spell ID."
     end
 
-    local spells = addon.db.spells
+    local profile = addon.GetTrackingProfile(spec)
+    local spells = profile.spells
     local tracked = spells[id] ~= nil
     if track == tracked then
         return false, track and "That spell is already tracked." or "That spell is not tracked."
     end
 
     spells[id] = track and "" or nil
-    addon.db.spellCategories[id] = track and categoryNames[category] and category or nil
+    profile.spellCategories[id] = track and categoryNames[category] and category or nil
     if track then
         RequestSpell(id)
     else
-        addon.db.disabledMissingWarnings[id] = nil
-        addon.db.instanceOnlySpells[id] = nil
-        addon.db.spellLocations[id] = nil
+        profile.disabledMissingWarnings[id] = nil
+        profile.instanceOnlySpells[id] = nil
+        profile.spellLocations[id] = nil
     end
     addon.RebuildDisplay()
     return true, (track and "Now tracking spell " or "Removed spell ") .. id .. "."
@@ -431,6 +518,29 @@ end
 
 local function Say(text)
     print("|cffefd080ConsumablesTimers|r " .. text)
+end
+
+function addon.ConfirmRemoveSpell(id, spec, onResult)
+    if addon.IsCombat() then
+        return
+    end
+    spec = spec or addon.GetActiveSpec()
+    local profile = addon.GetTrackingProfile(spec)
+    local label = profile.spells[id]
+    if label == nil then
+        onResult("That spell is not tracked.")
+        return
+    end
+    if label == "" then
+        label = C_Spell.GetSpellName(id) or ("Spell " .. id)
+    end
+    local message = ("Remove %s (%d) from the %s tracking profile?"):format(label, id, addon.GetTrackingProfileName(spec))
+    addon.ConfirmChange(message, "Remove", function()
+        if addon.GetTrackingProfile(spec) == profile then
+            local _, result = addon.SetTrackedSpell(id, false, nil, spec)
+            onResult(result)
+        end
+    end)
 end
 
 local function ShowHelp()
@@ -482,31 +592,35 @@ local function HandleSlash(message)
             Say("There are no old account-wide settings to import.")
             return
         end
-        LoadDatabase(CopySettings(legacy))
-        for id in pairs(addon.db.spells) do
-            RequestSpell(id)
-        end
-        addon.CloseOptions()
-        addon.RestorePositions()
-        addon.RebuildDisplay()
-        Say("Imported the old account-wide settings and tracked buffs on this character.")
+        addon.ConfirmChange("Replace this character's settings and tracking profiles with the old account-wide profile?",
+            "Import", function()
+                LoadDatabase(CopySettings(legacy))
+                RequestTrackingSpellData()
+                addon.CloseOptions()
+                addon.RestorePositions()
+                addon.RebuildDisplay()
+                Say("Imported the old account-wide settings and tracked buffs on this character.")
+            end)
     elseif command == "add" or command == "remove" then
         local id = addon.ParseSpellID(arguments)
         if not id then
             Say("Usage: /ct " .. command .. " <spellID>")
+        elseif command == "remove" then
+            addon.ConfirmRemoveSpell(id, nil, Say)
         else
-            local _, feedback = addon.SetTrackedSpell(id, command == "add")
+            local _, feedback = addon.SetTrackedSpell(id, true)
             Say(feedback)
         end
     elseif command == "label" then
         local key, label = arguments:match("^(%S+)%s*(.*)$")
         key = key and key:lower()
+        local profile = addon.GetTrackingProfile()
         if key == "wellfed" or key == "weapon" then
             db.text[key] = label ~= "" and label or defaults.text[key]
             addon.CloseOptions()
             addon.RebuildDisplay()
-        elseif addon.IsSpellID(tonumber(key)) and db.spells[tonumber(key)] then
-            db.spells[tonumber(key)] = label
+        elseif addon.IsSpellID(tonumber(key)) and profile.spells[tonumber(key)] then
+            profile.spells[tonumber(key)] = label
             addon.RebuildDisplay()
         else
             Say("Usage: /ct label <tracked spellID|wellfed|weapon> <text>")
@@ -526,6 +640,7 @@ end
 
 local function UpdateCombatState()
     if addon.IsCombat() then
+        addon.CloseConfirmation()
         addon.CloseOptions()
         addon.CloseTrackingWindow()
         addon.UpdateInteraction()
@@ -566,9 +681,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
         self:RegisterUnitEvent("UNIT_AURA", "player")
         self:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
-        for id in pairs(addon.db.spells) do
-            RequestSpell(id)
-        end
+        RequestTrackingSpellData()
         C_Timer.NewTicker(0.5, addon.Refresh)
     elseif event == "PLAYER_ENTERING_WORLD" then
         enteredWorld = true
@@ -581,8 +694,12 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
         inCombat = event == "PLAYER_REGEN_DISABLED"
         UpdateCombatState()
     elseif event == "SPELL_DATA_LOAD_RESULT" then
-        if arg2 and addon.db.spells[arg1] then
-            addon.RebuildDisplay()
+        if arg2 then
+            if addon.GetTrackingProfile().spells[arg1] then
+                addon.RebuildDisplay()
+            else
+                addon.RefreshTrackingWindow()
+            end
         end
     elseif event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "SPELLS_CHANGED" then
         if not addon.IsCombat() then

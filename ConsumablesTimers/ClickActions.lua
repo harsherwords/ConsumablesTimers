@@ -200,7 +200,7 @@ function addon.RefreshBagConsumables(level)
         changed = changed or best ~= autoItems[kind]
         autoItems[kind] = best
     end
-    for spellID in pairs(addon.db.spells) do
+    for spellID in pairs(addon.GetTrackingProfile().spells) do
         if bagItemsBySpell[spellID] ~= itemsBySpell[spellID] then
             changed = true
             break
