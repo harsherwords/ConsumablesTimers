@@ -33,6 +33,8 @@ Settings and tracked buffs are saved per character. If you’re upgrading from v
 
 Each row shows the buff icon, spell name, and spell ID. **Config** returns to your previous settings tab.
 
+**Seen Buffs** remembers beneficial auras observed on your character, even while the Tracking window is closed. Use the category dropdown and green checkmark to add a remembered buff after it expires. The list is saved per character and is available to both specialization profiles. Buffs already active or tracked in the selected profile appear in their respective sections.
+
 ### Specialization profiles
 
 By default, both specs share the character’s tracking list. Enable **Track separately by specialization** in **Tracking profiles** to create independent Primary and Secondary profiles from the current shared list. Use the **Editing** dropdown to adjust either purchased spec. The main timer and warnings follow your active spec, including each profile’s tracked spells, categories, location filters, and default buff warning and instance settings.

@@ -2,6 +2,7 @@ local _, addon = ...
 
 local unavailable = {}
 addon.unavailable = unavailable
+local seenBuffs
 
 -- Known spell IDs can still be queried individually when the client restricts a full scan.
 local foodIDs = {
@@ -14,6 +15,23 @@ local function IsPublic(value)
     return not issecretvalue(value)
 end
 
+function addon.LoadSeenBuffs()
+    local saved = ConsumablesTimersCharacterDB.seenBuffs
+    seenBuffs = {}
+    if type(saved) == "table" then
+        for key, buff in pairs(saved) do
+            local id = tonumber(key)
+            if addon.IsSpellID(id) and type(buff) == "table" then
+                seenBuffs[id] = {
+                    name = type(buff.name) == "string" and buff.name or nil,
+                    icon = (type(buff.icon) == "number" or type(buff.icon) == "string") and buff.icon or nil,
+                }
+            end
+        end
+    end
+    ConsumablesTimersCharacterDB.seenBuffs = seenBuffs
+end
+
 local function ReadHelpfulAuras()
     if C_Secrets.ShouldAurasBeSecret() then
         return
@@ -24,6 +42,34 @@ local function ReadHelpfulAuras()
     end
 end
 
+local function RememberAura(aura)
+    if not IsPublic(aura) then
+        return
+    end
+    local id = aura.spellId
+    if not IsPublic(id) or not addon.IsSpellID(id) then
+        return
+    end
+    local name, icon = aura.name, aura.icon
+    if not IsPublic(name) or type(name) ~= "string" or name == "" then
+        name = nil
+    end
+    if not IsPublic(icon) or (type(icon) ~= "number" and type(icon) ~= "string") or icon == 0 then
+        icon = nil
+    end
+    local buff = seenBuffs[id] or {}
+    buff.name, buff.icon = name or buff.name, icon or buff.icon
+    seenBuffs[id] = buff
+    return id, name, icon
+end
+
+function addon.RememberActiveBuffs()
+    local auras = ReadHelpfulAuras()
+    for _, aura in ipairs(auras or {}) do
+        RememberAura(aura)
+    end
+end
+
 function addon.ReadActiveBuffs(trackedSpells)
     local auras = ReadHelpfulAuras()
     if not auras then
@@ -31,20 +77,34 @@ function addon.ReadActiveBuffs(trackedSpells)
     end
     local buffs, seen = {}, {}
     for _, aura in ipairs(auras) do
-        if IsPublic(aura) then
-            local id = aura.spellId
-            if IsPublic(id) and addon.IsSpellID(id) and not seen[id] and not trackedSpells[id] then
-                local name, icon = aura.name, aura.icon
-                buffs[#buffs + 1] = {
-                    id = id,
-                    name = IsPublic(name) and name or nil,
-                    icon = IsPublic(icon) and icon ~= 0 and icon or nil,
-                }
-                seen[id] = true
-            end
+        local id, name, icon = RememberAura(aura)
+        if id and not seen[id] and not trackedSpells[id] then
+            buffs[#buffs + 1] = { id = id, name = name, icon = icon }
+            seen[id] = true
         end
     end
     table.sort(buffs, function(a, b) return a.id < b.id end)
+    return buffs
+end
+
+function addon.ReadSeenBuffs(trackedSpells, activeBuffs)
+    local active = {}
+    for _, buff in ipairs(activeBuffs or {}) do
+        active[buff.id] = true
+    end
+    local buffs = {}
+    for id, buff in pairs(seenBuffs) do
+        if not trackedSpells[id] and not active[id] then
+            buffs[#buffs + 1] = { id = id, name = buff.name, icon = buff.icon }
+        end
+    end
+    table.sort(buffs, function(a, b)
+        local first, second = a.name or "", b.name or ""
+        if first == second then
+            return a.id < b.id
+        end
+        return first < second
+    end)
     return buffs
 end
 

@@ -660,6 +660,7 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
         end
         self:UnregisterEvent(event)
         addon.LoadClickSettings()
+        addon.LoadSeenBuffs()
         local saved = ConsumablesTimersCharacterDB.settings
         LoadDatabase(saved)
         if type(saved) ~= "table" and GetLegacySettings() then
@@ -686,13 +687,22 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2)
     elseif event == "PLAYER_ENTERING_WORLD" then
         enteredWorld = true
         inCombat = InCombatLockdown()
+        addon.RememberActiveBuffs()
         UpdateCombatState()
     elseif event == "PLAYER_LEAVING_WORLD" then
         enteredWorld = false
         addon.HideDisplay()
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         inCombat = event == "PLAYER_REGEN_DISABLED"
+        if not inCombat and enteredWorld then
+            addon.RememberActiveBuffs()
+        end
         UpdateCombatState()
+    elseif event == "UNIT_AURA" then
+        if enteredWorld then
+            addon.RememberActiveBuffs()
+        end
+        addon.Refresh()
     elseif event == "SPELL_DATA_LOAD_RESULT" then
         if arg2 then
             if addon.GetTrackingProfile().spells[arg1] then

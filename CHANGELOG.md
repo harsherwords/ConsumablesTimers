@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0-beta.2
+
+- Add a persistent per-character **Seen Buffs** list for remembering beneficial auras after they expire and adding them to tracking profiles.
+
 ## 1.7.0-beta.1
 
 - Add optional per-specialization tracking profiles copied from the shared list on first use. Switching back to shared tracking retains both spec profiles.

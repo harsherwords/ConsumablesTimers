@@ -2,6 +2,7 @@ local _, addon = ...
 
 local window, scroll, list, emptyText, input, feedback
 local trackedHeading, activeHeading, activeEmptyText
+local seenHeading, seenEmptyText
 local inputCategory
 local profileCheck, resetProfiles, profileChoice, profileCaption
 local editingSpec, displayedProfile
@@ -138,10 +139,10 @@ local function CreateRow()
     return row
 end
 
-local function ShowSpellRow(index, top, id, activeBuff)
+local function ShowSpellRow(index, top, id, candidate)
     local row = rows[index] or CreateRow()
     rows[index] = row
-    local category = activeBuff and pendingCategories[id] or addon.GetSpellCategory(id, editingSpec)
+    local category = candidate and pendingCategories[id] or addon.GetSpellCategory(id, editingSpec)
     if row.spellID ~= id then
         row.category:CloseMenu()
         row.locations:CloseMenu()
@@ -156,20 +157,20 @@ local function ShowSpellRow(index, top, id, activeBuff)
     row:SetPoint("TOPRIGHT", 0, -top)
     row.background:SetColorTexture(0.15, 0.18, 0.22, index % 2 == 0 and 0.45 or 0.20)
 
-    local alpha = activeBuff and 0.55 or 1
-    row.icon:SetTexture(activeBuff and activeBuff.icon or addon.GetSpellIcon(id))
+    local alpha = candidate and 0.55 or 1
+    row.icon:SetTexture(candidate and candidate.icon or addon.GetSpellIcon(id))
     row.icon:SetAlpha(alpha)
-    row.nameText:SetText(activeBuff and activeBuff.name or C_Spell.GetSpellName(id) or "Unknown spell")
+    row.nameText:SetText(candidate and candidate.name or C_Spell.GetSpellName(id) or "Unknown spell")
     row.nameText:SetAlpha(alpha)
     row.idText:SetText(tostring(id))
     row.idText:SetAlpha(alpha)
-    row.add:SetShown(activeBuff ~= nil)
-    row.remove:SetShown(activeBuff == nil)
+    row.add:SetShown(candidate ~= nil)
+    row.remove:SetShown(candidate == nil)
     row.warn.warningKey = id
     row.warn:SetChecked(addon.ShouldWarnMissing(id, editingSpec))
-    row.warn:SetShown(activeBuff == nil)
-    row.locations:SetShown(activeBuff == nil)
-    if not activeBuff then
+    row.warn:SetShown(candidate == nil)
+    row.locations:SetShown(candidate == nil)
+    if not candidate then
         row.locations:SignalUpdate()
     end
     row:Show()
@@ -281,13 +282,24 @@ function addon.RefreshTrackingWindow()
     for index, buff in ipairs(activeBuffs or {}) do
         ShowSpellRow(rowIndex + index, activeTop + (index - 1) * rowHeight, buff.id, buff)
     end
-    for index = rowIndex + activeCount + 1, #rows do
+    rowIndex = rowIndex + activeCount
+
+    local seenBuffs = addon.ReadSeenBuffs(profile.spells, activeBuffs)
+    local seenTop = activeTop + math.max(1, activeCount) * rowHeight + 29
+    seenHeading:ClearAllPoints()
+    seenHeading:SetPoint("TOPLEFT", 4, -seenTop + 23)
+    seenHeading:SetText(("Seen Buffs (%d)"):format(#seenBuffs))
+    seenEmptyText:SetShown(#seenBuffs == 0)
+    for index, buff in ipairs(seenBuffs) do
+        ShowSpellRow(rowIndex + index, seenTop + (index - 1) * rowHeight, buff.id, buff)
+    end
+    for index = rowIndex + #seenBuffs + 1, #rows do
         rows[index].category:CloseMenu()
         rows[index].locations:CloseMenu()
         rows[index]:Hide()
     end
 
-    local height = activeTop + math.max(1, activeCount) * rowHeight
+    local height = seenTop + math.max(1, #seenBuffs) * rowHeight
     list:SetHeight(height)
     local maxScroll = math.max(0, height - scroll:GetHeight())
     if scroll:GetVerticalScroll() > maxScroll then
@@ -437,6 +449,12 @@ local function CreateTrackingWindow()
     activeHeading:SetText("Active buffs")
     activeEmptyText = list:CreateFontString(nil, "ARTWORK", "GameFontDisable")
     activeEmptyText:SetPoint("TOPLEFT", activeHeading, "BOTTOMLEFT", 0, -8)
+
+    seenHeading = list:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    seenHeading:SetText("Seen Buffs")
+    seenEmptyText = list:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+    seenEmptyText:SetPoint("TOPLEFT", seenHeading, "BOTTOMLEFT", 0, -8)
+    seenEmptyText:SetText("No previously seen buffs to add")
 
     feedback = window:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     feedback:SetPoint("BOTTOMLEFT", 16, 14)

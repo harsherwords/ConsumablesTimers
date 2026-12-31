@@ -2,7 +2,7 @@
 ## AllowLoadGameType: camelot
 ## Title: ConsumablesTimers
 ## Notes: Timers for food buffs, temporary weapon effects, and other player buffs.
-## Version: 1.7.0-beta.1
+## Version: 1.7.0-beta.2
 ## SavedVariables: ConsumablesTimersDB
 ## SavedVariablesPerCharacter: ConsumablesTimersCharacterDB
 
